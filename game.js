@@ -9,6 +9,8 @@ const I = {
   book: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" fill="#FF6B8B"/><path d="M8 3v18" stroke="#B81F50" stroke-width="2"/><path d="M14 8l1.2 2.5 2.8.4-2 2 .5 2.7-2.5-1.3-2.5 1.3.5-2.7-2-2 2.8-.4z" fill="#fff"/></svg>',
   gear: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="6" fill="none" stroke="#7A6A76" stroke-width="4"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4M5 5l2.8 2.8M16.2 16.2 19 19M5 19l2.8-2.8M16.2 7.8 19 5" stroke="#7A6A76" stroke-width="3" stroke-linecap="round"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke="#3A2A36" stroke-width="4" stroke-linecap="round"/></svg>',
+  pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="#3A2A36" stroke-width="4.4" stroke-linecap="round"/></svg>',
+  retry: '<svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.100M17.500 2.500v5h-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   next: '<svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z" fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>',
   star: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.7.8-5 4.6 1.4 6.7L12 17.4 6 20.8l1.4-6.7-5-4.6 6.7-.8z"/></svg>',
   gift: '<svg viewBox="0 0 100 100"><rect x="14" y="42" width="72" height="50" rx="8" fill="#7C6CF5"/><rect x="8" y="30" width="84" height="20" rx="7" fill="#9B8CFF"/><rect x="42" y="30" width="16" height="62" fill="#FFD034"/><path d="M50 30Q26 4 22 18T50 30Q74 4 78 18T50 30z" fill="#FFD034" stroke="#D99400" stroke-width="3"/></svg>'
@@ -43,11 +45,11 @@ const MODES = [null, { n: 'Filhote', k: 'pinto' }, { n: 'Esperto', k: 'raposa' }
 const paws = n => `<span class="paws">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><ellipse cx="12" cy="16" rx="6" ry="5"/><circle cx="4.5" cy="10.5" r="2.6"/><circle cx="9.3" cy="6" r="2.8"/><circle cx="14.7" cy="6" r="2.8"/><circle cx="19.5" cy="10.5" r="2.6"/></svg>`).join('')}</span>`;
 const starRow = n => `<span class="stars mini">${[1, 2, 3].map(i => I.star.replace('<svg', `<svg class="${i <= n ? 'on' : ''}"`)).join('')}</span>`;
 // Escolha de dificuldade, por jogador.
-function chooseMode(cb) {
+function chooseMode(cb, key = 'mode') {
   const box = document.createElement('div'); box.className = 'win';
-  box.innerHTML = `<div class="modes">${[1, 2, 3].map(m => `<button data-m="${m}" class="${me.mode === m ? 'cur' : ''}"><img src="${face(MODES[m].k, true)}" alt=""><b>${MODES[m].n}</b>${paws(m)}</button>`).join('')}</div>`;
+  box.innerHTML = `<div class="modes">${[1, 2, 3].map(m => `<button data-m="${m}" class="${(me[key] || 2) === m ? 'cur' : ''}"><img src="${face(MODES[m].k, true)}" alt=""><b>${MODES[m].n}</b>${paws(m)}</button>`).join('')}</div>`;
   document.body.append(box);
-  $$('button', box).forEach(b => b.onclick = () => { const m = +b.dataset.m; if (me.mode !== m) { me.mode = m; me.cur = null; } save(); box.remove(); cb(); });
+  $$('button', box).forEach(b => b.onclick = () => { const m = +b.dataset.m; if (me[key] !== m) { me[key] = m; if (key === 'mode') me.cur = null; } save(); box.remove(); cb(); });
 }
 
 const THEME_ICON = { terra: 'e:🐆', frutas: 'e:🍓', insetos: 'e:🐞', xadrez: 'x:Nb', transportes: 'e:🚀', mar: 'e:🦈', numeros: 'n:42', comidas: 'e:🍕', bichos: 'raposa', bandeiras: 'f:BR' };
@@ -86,8 +88,8 @@ function step(now) {
 }
 
 /* ---------- telas ---------- */
-let G = null; // partida atual
-function screen(html, cls = '') { parts = []; if (G) { clearInterval(G.tick); G = null; } $$('.fly,.party,.win').forEach(e => e.remove()); app.className = cls; app.innerHTML = html; }
+let G = null, leave = null; // partida atual; limpeza da tela aberta
+function screen(html, cls = '') { parts = []; if (leave) { const f = leave; leave = null; f(); } if (G) { clearInterval(G.tick); G = null; } $$('.fly,.party,.win').forEach(e => e.remove()); app.className = cls; app.innerHTML = html; }
 const on = (sel, fn) => $$(sel, app).forEach(el => el.addEventListener('click', () => fn(el)));
 
 function profiles() {
@@ -96,7 +98,7 @@ function profiles() {
     <div class="center"><h1>Quem vai jogar?</h1><div class="profiles">${db.profiles.map((p, i) => `<button class="prof" data-i="${i}"><img src="${face(p.av, true)}" alt=""><span></span></button>`).join('')}
     ${db.profiles.length < 4 ? `<button class="prof add" aria-label="Novo jogador">${I.plus}</button>` : ''}</div><div class="badge" id="ready">Preparando…</div></div>`);
   $$('.prof[data-i]').forEach((b, i) => { $('span', b).textContent = db.profiles[i].name; });
-  on('.prof[data-i]', b => { me = db.profiles[+b.dataset.i]; map(); });
+  on('.prof[data-i]', b => { me = db.profiles[+b.dataset.i]; hub(); });
   on('.add', newProfile);
   let t; const g = $('.gear'); // segurar 1,2 s, para as crianças não entrarem sem querer
   g.addEventListener('pointerdown', () => { t = setTimeout(parents, 1200); });
@@ -108,21 +110,29 @@ function newProfile() {
   screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button></div><div class="center scroll" style="justify-content:safe center"><h1>Escolha seu bicho</h1><div class="pick">${KINDS.map(k => `<button data-k="${k}" aria-label="${k}" style="background:${bg(k)}"><img src="${face(k)}" alt=""></button>`).join('')}</div><input maxlength="12" placeholder="Nome" autocomplete="off" aria-label="Nome"><button class="big">Pronto</button></div>`);
   const mark = () => $$('.pick button').forEach(b => b.classList.toggle('on', b.dataset.k === av)); mark();
   on('.pick button', b => { av = b.dataset.k; mark(); }); on('.back', profiles);
-  on('.big', () => { me = { name: $('input').value.trim(), av, done: 0, extra: 0, cur: null }; db.profiles.push(me); save(); chooseMode(map); });
+  on('.big', () => { me = { name: $('input').value.trim(), av, done: 0, extra: 0, cur: null }; db.profiles.push(me); save(); chooseMode(() => { me.bmode = me.mode; save(); hub(); }); });
+}
+// Escolha do jogo.
+function hub() {
+  setSky(WORLDS[0]);
+  screen(`<div class="bar"><button class="round back" aria-label="Trocar jogador">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><button class="round book" aria-label="Álbum">${I.book}</button></div>
+    <div class="center games"><button class="gcard" data-g="m"><span class="gart">${['e:🐆', 'x:Nb', 'f:BR'].map(f => `<i><img src="${face(f)}" alt=""></i>`).join('')}</span><b>Pares</b></button>
+    <button class="gcard dark" data-g="b"><span class="gart2">${['#FF4D5E', '#FFC92B', '#35CE6B', '#2F9BFF', '#9B5CFF', '#FF8A2B'].map(c => `<i style="background:${c}"></i>`).join('')}<u></u><s></s></span><b>Blocos</b></button></div>`);
+  on('.back', profiles); on('.book', () => album(hub)); on('.gcard', b => b.dataset.g === 'm' ? map() : B.map());
 }
 function map() {
   setSky(WORLDS[0]); const now = me.done;
   let h = ''; for (let w = 0; w * 6 < Math.max(TOTAL, now + 1); w++) { h += `<div class="world" style='background-image:${scene(WORLDS[w % 5])}'>`;
     for (let l = w * 6; l < w * 6 + 6; l++) h += `<button class="lv ${l < now ? '' : l === now ? 'now' : me.open ? '' : 'lock'}" data-l="${l}" aria-label="Fase ${l + 1}">${l < now ? `${badge(l)}${starRow((me.st || {})[l] || 1)}` : l + 1}</button>`; h += '</div>'; }
-  screen(`<div class="bar"><button class="round back" aria-label="Trocar jogador">${I.home}</button><button class="who" aria-label="Dificuldade"><img src="${face(me.av, true)}" width="54" alt="">${paws(modeOf(me))}</button><button class="round theme" aria-label="Figuras"><img src="${face(THEME_ICON[me.theme] || 'e:🎲')}" width="36" alt=""></button><button class="round book" aria-label="Álbum">${I.book}</button></div><div class="scroll">${h}</div>`);
-  on('.back', profiles); on('.book', album); on('.who', () => chooseMode(map)); on('.theme', () => chooseTheme(map));
+  screen(`<div class="bar"><button class="round back" aria-label="Jogos">${I.home}</button><button class="who" aria-label="Dificuldade"><img src="${face(me.av, true)}" width="54" alt="">${paws(modeOf(me))}</button><button class="round theme" aria-label="Figuras"><img src="${face(THEME_ICON[me.theme] || 'e:🎲')}" width="36" alt=""></button><button class="round book" aria-label="Álbum">${I.book}</button></div><div class="scroll">${h}</div>`);
+  on('.back', hub); on('.book', () => album(map)); on('.who', () => chooseMode(map)); on('.theme', () => chooseTheme(map));
   on('.lv', b => { const l = +b.dataset.l; if (l <= now || me.open) play(l); else b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 200); });
   const n = $('.now'); if (n) n.scrollIntoView({ block: 'center' });
 }
-function album() {
+function album(back) {
   const n = Math.max(TOTAL, me.done);
-  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><span style="width:56px"></span></div><div class="scroll"><div class="album">${Array.from({ length: n }, (_, i) => i < me.done ? `<div class="got" style="animation-delay:${Math.min(i, 20) * 40}ms">${badge(i)}</div>` : '<div></div>').join('')}</div></div>`);
-  on('.back', map);
+  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><span style="width:56px"></span></div><div class="scroll"><div class="album">${Array.from({ length: n }, (_, i) => i < me.done ? `<div class="got" style="animation-delay:${Math.min(i, 20) * 40}ms">${badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: Math.max(B.TOTAL, B.data().done) }, (_, i) => i < B.data().done ? `<div class="got">${B.badge(i)}</div>` : '<div></div>').join('')}</div></div>`);
+  on('.back', back);
   on('.got', d => { const r = d.getBoundingClientRect(); burst(r.x + r.width / 2, r.y + r.height / 2, 16, .7); d.animate([{ transform: 'none' }, { transform: 'scale(1.25) rotate(12deg)' }, { transform: 'none' }], 400); });
 }
 function parents() {
@@ -130,7 +140,7 @@ function parents() {
   <b>Antes do voo</b><ol><li>No Safari: Compartilhar, depois Adicionar à Tela de Início.</li><li>Abra pelo ícone, com internet, e espere “Pronto para o avião”.</li><li>Ligue o modo avião e desligue o Wi-Fi. Feche o app, abra de novo e jogue uma fase.</li></ol>
   <p>Nomes e progresso ficam só neste aparelho. Apagar o ícone ou os dados do Safari pode apagar tudo.</p><b>Jogadores</b><div id="ps"></div></div></div>`);
   on('.back', profiles); showReady();
-  db.profiles.forEach((p, i) => { const b = document.createElement('button'); b.className = 'del'; b.textContent = `Apagar ${p.name || 'jogador ' + (i + 1)} (fase ${p.done + 1})`;
+  db.profiles.forEach((p, i) => { const b = document.createElement('button'); b.className = 'del'; b.textContent = `Apagar ${p.name || 'jogador ' + (i + 1)} (Pares ${p.done + 1}, Blocos ${((p.bk || {}).done || 0) + 1})`;
     b.onclick = () => { if (confirm('Apagar este jogador e todas as figurinhas?')) { db.profiles.splice(i, 1); save(); parents(); } }; const o = document.createElement('button'); o.className = 'del open'; o.textContent = p.open ? `Fases de ${p.name || 'jogador ' + (i + 1)}: todas abertas (toque para travar)` : `Abrir todas as fases para ${p.name || 'jogador ' + (i + 1)}`;
     o.onclick = () => { p.open = !p.open; save(); parents(); }; $('#ps').append(o, b); });
 }
@@ -245,15 +255,17 @@ function showReady() { const el = $('#ready'); if (!el) return; const T = { wait
 async function checkReady() { const c = await caches.open(APP_CACHE); return (await Promise.all(APP_FILES.map(f => c.match(f)))).every(Boolean); }
 (async () => {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
-    navigator.serviceWorker.register('sw.js').catch(() => {});
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
     for (let i = 0; i < 40 && ready !== 'ok'; i++) { if (navigator.serviceWorker.controller && await checkReady()) ready = 'ok'; else await wait(500); }
     if (ready !== 'ok') ready = 'bad'; } catch (_) { ready = 'bad'; }
   showReady();
 })();
 
+const B = Blocos({ $, $$, app, on, I, screen, save, hub, album, chooseMode, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } });
+
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { sizeFx(); layout(); }, 80); });
 document.addEventListener('gesturestart', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (!document.hidden && G) { G.idle = Date.now(); G.combo = 0; G.comboEnd = 0; combo(); } });
 sizeFx(); profiles();
-if (location.hostname === 'localhost') window.__t = { get G() { return G; }, tap, play, get me() { return me; } };
+if (location.hostname === 'localhost') window.__t = { get G() { return G; }, tap, play, get me() { return me; }, set me(p) { me = p; }, hub };
 })();
