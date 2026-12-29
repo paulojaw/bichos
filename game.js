@@ -71,11 +71,11 @@ function burst(x, y, n, power = 1) {
 function confetti() { for (let i = 0; i < 110; i++) parts.push({ x: Math.random() * innerWidth, y: -20 - Math.random() * 260, vx: (Math.random() - .5) * 90, vy: 90 + Math.random() * 170, r: 6 + Math.random() * 6, c: COL[i % 7], k: i % 3, a: 0, w: (Math.random() - .5) * 10, t: 0, life: 3.4, g: 60 }); kick(); }
 function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } }
 function step(now) {
-  const dt = Math.min(.04, (now - last) / 1000); last = now;
+  const dt = Math.max(0, Math.min(.04, (now - last) / 1000)); // o 1º quadro pode vir com horário anterior ao de kick() last = now;
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, innerWidth, innerHeight);
   parts = parts.filter(p => (p.t += dt) < p.life).slice(-320);
   for (const p of parts) { const q = 1 - p.t / p.life;
-    if (p.ring) { cx.globalAlpha = q; cx.strokeStyle = '#fff'; cx.lineWidth = 12 * q; cx.beginPath(); cx.arc(p.x, p.y, p.R * (1 - q * q), 0, 6.3); cx.stroke(); continue; }
+    if (p.ring) { cx.globalAlpha = q; cx.strokeStyle = '#fff'; cx.lineWidth = 12 * q; cx.beginPath(); cx.arc(p.x, p.y, Math.max(0, p.R * (1 - q * q)), 0, 6.3); cx.stroke(); continue; }
     p.vy += p.g * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.a += p.w * dt;
     cx.globalAlpha = Math.min(1, q * 2); cx.fillStyle = p.c; cx.save(); cx.translate(p.x, p.y); cx.rotate(p.a); cx.beginPath();
     if (p.k === 0) cx.arc(0, 0, p.r * .6, 0, 6.3);
