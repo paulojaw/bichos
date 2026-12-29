@@ -11,6 +11,7 @@ const I = {
   plus: '<svg viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" stroke="#3A2A36" stroke-width="4" stroke-linecap="round"/></svg>',
   pause: '<svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke="#3A2A36" stroke-width="4.4" stroke-linecap="round"/></svg>',
   retry: '<svg viewBox="0 0 24 24"><path d="M19 12a7 7 0 1 1-2.2-5.100M17.500 2.500v5h-5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  sun: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="5" fill="#FFE14D"/><path d="M12 1.500v3M12 19.500v3M1.500 12h3M19.500 12h3M4.600 4.600l2.100 2.100M17.300 17.300l2.100 2.100M4.600 19.400l2.100-2.100M17.300 6.700l2.100-2.100" stroke="#FFE14D" stroke-width="2.400" stroke-linecap="round"/></svg>',
   next: '<svg viewBox="0 0 24 24"><path d="M7 4l12 8-12 8z" fill="#fff" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>',
   star: '<svg viewBox="0 0 24 24"><path d="M12 2.5l2.9 6.2 6.7.8-5 4.6 1.4 6.7L12 17.4 6 20.8l1.4-6.7-5-4.6 6.7-.8z"/></svg>',
   gift: '<svg viewBox="0 0 100 100"><rect x="14" y="42" width="72" height="50" rx="8" fill="#7C6CF5"/><rect x="8" y="30" width="84" height="20" rx="7" fill="#9B8CFF"/><rect x="42" y="30" width="16" height="62" fill="#FFD034"/><path d="M50 30Q26 4 22 18T50 30Q74 4 78 18T50 30z" fill="#FFD034" stroke="#D99400" stroke-width="3"/></svg>'
@@ -117,8 +118,9 @@ function hub() {
   setSky(WORLDS[0]);
   screen(`<div class="bar"><button class="round back" aria-label="Trocar jogador">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><button class="round book" aria-label="Álbum">${I.book}</button></div>
     <div class="center games"><button class="gcard" data-g="m"><span class="gart">${['e:🐆', 'x:Nb', 'f:BR'].map(f => `<i><img src="${face(f)}" alt=""></i>`).join('')}</span><b>Pares</b></button>
-    <button class="gcard dark" data-g="b"><span class="gart2">${['#FF4D5E', '#FFC92B', '#35CE6B', '#2F9BFF', '#9B5CFF', '#FF8A2B'].map(c => `<i style="background:${c}"></i>`).join('')}<u></u><s></s></span><b>Blocos</b></button></div>`);
-  on('.back', profiles); on('.book', () => album(hub)); on('.gcard', b => b.dataset.g === 'm' ? map() : B.map());
+    <button class="gcard dark" data-g="b"><span class="gart2">${['#FF4D5E', '#FFC92B', '#35CE6B', '#2F9BFF', '#9B5CFF', '#FF8A2B'].map(c => `<i style="background:${c}"></i>`).join('')}<u></u><s></s></span><b>Blocos</b></button>
+    <button class="gcard farm" data-g="f"><span class="gart3">${[F.wheat, face('pinto', true), face('e:🥚'), face('vaca', true), face('e:🍞')].map(f => `<img src="${f}" alt="">`).join('')}</span><b>Fazenda</b></button></div>`);
+  on('.back', profiles); on('.book', () => album(hub)); on('.gcard', b => ({ m: map, b: B.map, f: F.play })[b.dataset.g]());
 }
 function map() {
   setSky(WORLDS[0]); const now = me.done;
@@ -131,7 +133,7 @@ function map() {
 }
 function album(back) {
   const n = Math.max(TOTAL, me.done);
-  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><span style="width:56px"></span></div><div class="scroll"><div class="album">${Array.from({ length: n }, (_, i) => i < me.done ? `<div class="got" style="animation-delay:${Math.min(i, 20) * 40}ms">${badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: Math.max(B.TOTAL, B.data().done) }, (_, i) => i < B.data().done ? `<div class="got">${B.badge(i)}</div>` : '<div></div>').join('')}</div></div>`);
+  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><span style="width:56px"></span></div><div class="scroll"><div class="album">${Array.from({ length: n }, (_, i) => i < me.done ? `<div class="got" style="animation-delay:${Math.min(i, 20) * 40}ms">${badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: Math.max(B.TOTAL, B.data().done) }, (_, i) => i < B.data().done ? `<div class="got">${B.badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: F.TOTAL }, (_, i) => i < (F.data().built || []).length ? `<div class="got">${F.badge(i)}</div>` : '<div></div>').join('')}</div></div>`);
   on('.back', back);
   on('.got', d => { const r = d.getBoundingClientRect(); burst(r.x + r.width / 2, r.y + r.height / 2, 16, .7); d.animate([{ transform: 'none' }, { transform: 'scale(1.25) rotate(12deg)' }, { transform: 'none' }], 400); });
 }
@@ -140,7 +142,7 @@ function parents() {
   <b>Antes do voo</b><ol><li>No Safari: Compartilhar, depois Adicionar à Tela de Início.</li><li>Abra pelo ícone, com internet, e espere “Pronto para o avião”.</li><li>Ligue o modo avião e desligue o Wi-Fi. Feche o app, abra de novo e jogue uma fase.</li></ol>
   <p>Nomes e progresso ficam só neste aparelho. Apagar o ícone ou os dados do Safari pode apagar tudo.</p><b>Jogadores</b><div id="ps"></div></div></div>`);
   on('.back', profiles); showReady();
-  db.profiles.forEach((p, i) => { const b = document.createElement('button'); b.className = 'del'; b.textContent = `Apagar ${p.name || 'jogador ' + (i + 1)} (Pares ${p.done + 1}, Blocos ${((p.bk || {}).done || 0) + 1})`;
+  db.profiles.forEach((p, i) => { const b = document.createElement('button'); b.className = 'del'; b.textContent = `Apagar ${p.name || 'jogador ' + (i + 1)} (Pares ${p.done + 1}, Blocos ${((p.bk || {}).done || 0) + 1}, Fazenda ${((p.fz || {}).built || []).length})`;
     b.onclick = () => { if (confirm('Apagar este jogador e todas as figurinhas?')) { db.profiles.splice(i, 1); save(); parents(); } }; const o = document.createElement('button'); o.className = 'del open'; o.textContent = p.open ? `Fases de ${p.name || 'jogador ' + (i + 1)}: todas abertas (toque para travar)` : `Abrir todas as fases para ${p.name || 'jogador ' + (i + 1)}`;
     o.onclick = () => { p.open = !p.open; save(); parents(); }; $('#ps').append(o, b); });
 }
@@ -262,6 +264,7 @@ async function checkReady() { const c = await caches.open(APP_CACHE); return (aw
 })();
 
 const B = Blocos({ $, $$, app, on, I, screen, save, hub, album, chooseMode, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } });
+const F = Fazenda({ $, app, on, I, screen, save, hub, chooseMode, paws, confetti, KINDS, me: () => me, onLeave: f => { leave = f; } });
 
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { sizeFx(); layout(); }, 80); });
 document.addEventListener('gesturestart', e => e.preventDefault());
