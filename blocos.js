@@ -9,7 +9,9 @@ window.Blocos = ui => {
   const prize = l => C.isBoss(l) ? bossOf(l) : PRIZE[(l - Math.floor(l / 6)) % PRIZE.length];
   const badge = l => `<span class="badge-s" style="background:radial-gradient(circle at 50% 35%,${pal(l)[1]},${pal(l)[0]})"><img src="${Art.face('e:' + prize(l))}" alt=""></span>`;
   const data = () => { const m = ui.me(); return m.bk || (m.bk = { done: 0, st: {}, fail: {} }); };
-  const mode = () => ui.me().bmode || 2;
+  const mode = () => ui.me().bmode ?? 2;
+  const LIST = [{ m: 0, n: 'Iniciante', k: 'pinto' }, { m: 1, n: 'Fácil', k: 'coelho' }, { m: 2, n: 'Médio', k: 'raposa' }, { m: 3, n: 'Difícil', k: 'leao' }];
+  const choose = cb => ui.chooseMode(() => { data().asked = 1; ui.save(); cb(); }, 'bmode', LIST);
   const sky = l => { const [a, b] = pal(l); const dots = Array.from({ length: 60 }, (_, i) => `<circle cx="${(i * 137) % 400}" cy="${(i * 211) % 800}" r="${(.6 + i % 4 * .45).toFixed(2)}" fill="#fff" opacity="${(.25 + i % 5 * .12).toFixed(2)}"/>`).join('');
     return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 800" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="a" cy=".25" r=".95"><stop stop-color="${b}"/><stop offset="1" stop-color="${a}"/></radialGradient></defs><rect width="400" height="800" fill="url(#a)"/>${dots}</svg>`)}")`; };
 
@@ -17,10 +19,11 @@ window.Blocos = ui => {
     const d = data(), now = d.done, open = ui.me().open; $('#sky').style.backgroundImage = sky(24);
     let h = ''; for (let w = 0; w * 6 < Math.max(TOTAL, now + 1); w++) { h += `<div class="world dark" style='background-image:${sky(w * 6)}'>`;
       for (let l = w * 6; l < w * 6 + 6; l++) h += `<button class="lv ${l < now ? '' : l === now ? 'now' : open ? '' : 'lock'} ${C.isBoss(l) ? 'bossy' : ''}" data-l="${l}" aria-label="Fase ${l + 1}">${l < now ? badge(l) + ui.starRow(d.st[l] || 1) : C.isBoss(l) ? `<img class="bi" src="${Art.face('e:' + bossOf(l))}" alt="Chefão">` : l + 1}</button>`; h += '</div>'; }
-    ui.screen(`<div class="bar"><button class="round back" aria-label="Jogos">${I.home}</button><button class="who" aria-label="Dificuldade"><img src="${Art.face(ui.me().av, true)}" width="54" alt="">${ui.paws(mode())}</button><button class="round book" aria-label="Álbum">${I.book}</button></div><div class="scroll">${h}</div>`);
-    on('.back', ui.hub); on('.book', () => ui.album(map)); on('.who', () => ui.chooseMode(map, 'bmode'));
+    ui.screen(`<div class="bar"><button class="round back" aria-label="Jogos">${I.home}</button><button class="who" aria-label="Dificuldade"><img src="${Art.face(ui.me().av, true)}" width="54" alt="">${ui.paws(mode() + 1, 4)}</button><button class="round book" aria-label="Álbum">${I.book}</button></div><div class="scroll">${h}</div>`);
+    on('.back', ui.hub); on('.book', () => ui.album(map)); on('.who', () => choose(map));
     on('.lv', b => { const l = +b.dataset.l; if (l <= now || open) play(l); else b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 200); });
     const n = $('.now'); if (n) n.scrollIntoView({ block: 'center' });
+    if (!d.asked) choose(map); // cada jogador escolhe o nível na primeira vez
   }
 
   function play(level) {

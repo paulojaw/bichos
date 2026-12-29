@@ -37,7 +37,8 @@
     { boss: 4, rows: '........./........./........./........./........./........./3.3.3.3.3/.*.3?3.*./3.3.3.3.3'.split('/'), m: {} }
   ];
   const GOOD = [['multi', 5], ['big', 4], ['laser', 4], ['fire', 3], ['magnet', 2], ['slow', 2], ['shield', 3], ['life', 1]], BAD = [['small', 2], ['fast', 2]];
-  const MODES = [null, { speed: 215, pad: 100, lives: 5, drop: .24, bad: 0, zap: 6, boss: .7, grow: .15 }, { speed: 305, pad: 74, lives: 3, drop: .17, bad: .15, zap: 10, boss: 1, grow: .3 }, { speed: 365, pad: 60, lives: 3, drop: .13, bad: .33, zap: 16, boss: 1.5, grow: .45 }];
+  // 0 Iniciante, 1 Fácil, 2 Médio, 3 Difícil. soft = simplifica a própria fase.
+  const MODES = [{ speed: 160, pad: 132, lives: 7, drop: .3, bad: 0, zap: 4, boss: .35, grow: .05, soft: 2, guard: true }, { speed: 238, pad: 92, lives: 4, drop: .22, bad: 0, zap: 7, boss: .7, grow: .18, soft: 1 }, { speed: 305, pad: 74, lives: 3, drop: .17, bad: .15, zap: 10, boss: 1, grow: .3 }, { speed: 365, pad: 60, lives: 3, drop: .13, bad: .33, zap: 16, boss: 1.5, grow: .45 }];
   const pick = (list, r) => { let n = r() * list.reduce((a, b) => a + b[1], 0); for (const [k, w] of list) if ((n -= w) < 0) return k; return list[0][0]; };
   const isBoss = l => l % 6 === 5;
 
@@ -47,13 +48,14 @@
     const extra = level >= LEVELS.length ? 1 : 0;
     const s = { level, mode, M, H, r, t: 0, bricks: [], drops: [], lasers: [], shots: [], balls: [], ev: [], fx: {}, lives: M.lives, lost: 0, combo: 0, sinceHit: 0, over: null,
       speed: Math.min(M.speed * 1.45, M.speed * (1 + Math.min(level, 30) * .008)), pad: { x: W / 2, y: H - 46, w: M.pad, h: 13 } };
-    def.rows.forEach((row, j) => [...row].forEach((c, i) => { if (c === '.') return; const hp = c === '2' ? 2 + extra : c === '3' ? 3 + extra : 1;
-      s.bricks.push({ x: X0 + i * BW, x0: X0 + i * BW, y: Y0 + j * BH, w: BW, h: BH, c, hp: c === '#' ? Infinity : hp, max: hp, on: true, m: def.m[j] || 0 }); }));
+    def.rows.forEach((row, j) => [...row].forEach((c, i) => { if (c === '.') return; if (M.soft === 2 && c === '#') c = '2';
+      const hp = Math.max(1, (c === '2' ? 2 + extra : c === '3' ? 3 + extra : 1) - (M.soft === 2 ? (c === '3' ? 1 + extra : 1) : M.soft === 1 && c === '3' ? 1 : 0));
+      s.bricks.push({ x: X0 + i * BW, x0: X0 + i * BW, y: Y0 + j * BH, w: BW, h: BH, c, hp: c === '#' ? Infinity : hp, max: hp, on: true, m: (def.m[j] || 0) * (M.soft === 2 ? 0 : M.soft === 1 ? .6 : 1) }); }));
     if (def.boss !== undefined) { const hp = Math.round((14 + def.boss * 6) * M.boss * (1 + extra * .4)); s.boss = { k: def.boss, x: W / 2, y: 84, r: 42, hp, max: hp, shot: 2.5, hit: 0, tp: 6, spawn: 9 }; }
     if (mercy) { s.shield = true; s.fx.big = 20; }
     serve(s); return s;
   }
-  function serve(s) { s.balls = [{ x: s.pad.x, y: s.pad.y - 7, vx: 0, vy: 0, r: 6, stuck: 0, pt: 0 }]; s.waiting = true; }
+  function serve(s) { s.balls = [{ x: s.pad.x, y: s.pad.y - 7, vx: 0, vy: 0, r: 6, stuck: 0, pt: 0 }]; s.waiting = true; if (s.M.guard) s.shield = true; }
   const padW = s => s.pad.w * (s.fx.big > 0 ? 1.55 : 1) * (s.fx.small > 0 ? .6 : 1);
   const curSpeed = s => s.speed * (1 + s.M.grow * Math.min(1, s.t / 90)) * (s.fx.slow > 0 ? .68 : 1) * (s.fx.fast > 0 ? 1.25 : 1);
   function launch(s) { let any = false; for (const b of s.balls) if (b.stuck !== null) { any = true; const a = b.stuck / 40 + (s.r() - .5) * .3; b.vx = Math.sin(a); b.vy = -Math.cos(a); b.stuck = null; b.pt = 0; } s.waiting = false; return any; }
@@ -118,9 +120,9 @@
     if (s.fx.laser > 0 && !s.waiting && (s.gun = (s.gun || 0) - dt) < 0) { s.gun = .34; for (const q of [-1, 1]) s.lasers.push({ x: p.x + q * (w / 2 - 6), y: p.y }); }
     for (const l of s.lasers) { l.y -= 520 * dt; const o = s.bricks.find(o => o.on && l.x > o.x && l.x < o.x + o.w && l.y > o.y - 5 && l.y < o.y + o.h + 5); if (o) { l.y = -99; damage(s, o); } else if (s.boss && Math.hypot(l.x - s.boss.x, l.y - s.boss.y) < s.boss.r) { l.y = -99; hitBoss(s, .34, true); } }
     s.lasers = s.lasers.filter(l => l.y > -10);
-    for (const d of s.drops) { d.y += (s.mode === 1 ? 95 : 125) * dt; if (d.y > p.y - 12 && d.y < p.y + p.h + 12 && Math.abs(d.x - p.x) < w / 2 + 14) { d.y = 9999; power(s, d.k); } }
+    for (const d of s.drops) { d.y += (s.mode <= 1 ? 90 : 125) * dt; if (d.y > p.y - 12 && d.y < p.y + p.h + 12 && Math.abs(d.x - p.x) < w / 2 + 14) { d.y = 9999; power(s, d.k); } }
     s.drops = s.drops.filter(d => d.y < s.H + 20);
-    for (const q of s.shots) { q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > p.y - 7 && q.y < p.y + p.h && Math.abs(q.x - p.x) < w / 2 + 6) { q.y = 9999; s.fx.small = s.mode === 1 ? 2.5 : 5; s.fx.big = 0; s.ev.push(['hurt', p]); } }
+    for (const q of s.shots) { q.x += q.vx * dt; q.y += q.vy * dt; if (q.y > p.y - 7 && q.y < p.y + p.h && Math.abs(q.x - p.x) < w / 2 + 6) { q.y = 9999; s.fx.small = s.mode <= 1 ? 2 : 5; s.fx.big = 0; s.ev.push(['hurt', p]); } }
     s.shots = s.shots.filter(q => q.y < s.H + 20);
     const left = s.bricks.filter(b => b.on && b.c !== '#');
     // Ajuda: se nada é atingido por muito tempo, cai um raio. Garante que toda fase acaba.

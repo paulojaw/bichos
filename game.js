@@ -42,12 +42,12 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catc
 const badge = l => { const { f } = Themes.sticker(l); return `<span class="badge-s" style="background:${bg(f)}"><img src="${face(f, true)}" alt=""></span>`; };
 const modeOf = p => p.mode || 2;
 const MODES = [null, { n: 'Filhote', k: 'pinto' }, { n: 'Esperto', k: 'raposa' }, { n: 'Mestre', k: 'leao' }];
-const paws = n => `<span class="paws">${[1, 2, 3].map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><ellipse cx="12" cy="16" rx="6" ry="5"/><circle cx="4.5" cy="10.5" r="2.6"/><circle cx="9.3" cy="6" r="2.8"/><circle cx="14.7" cy="6" r="2.8"/><circle cx="19.5" cy="10.5" r="2.6"/></svg>`).join('')}</span>`;
+const paws = (n, of = 3) => `<span class="paws">${[1, 2, 3, 4].slice(0, of).map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><ellipse cx="12" cy="16" rx="6" ry="5"/><circle cx="4.5" cy="10.5" r="2.6"/><circle cx="9.3" cy="6" r="2.8"/><circle cx="14.7" cy="6" r="2.8"/><circle cx="19.5" cy="10.5" r="2.6"/></svg>`).join('')}</span>`;
 const starRow = n => `<span class="stars mini">${[1, 2, 3].map(i => I.star.replace('<svg', `<svg class="${i <= n ? 'on' : ''}"`)).join('')}</span>`;
 // Escolha de dificuldade, por jogador.
-function chooseMode(cb, key = 'mode') {
+function chooseMode(cb, key = 'mode', list = [1, 2, 3].map(m => ({ m, ...MODES[m] }))) {
   const box = document.createElement('div'); box.className = 'win';
-  box.innerHTML = `<div class="modes">${[1, 2, 3].map(m => `<button data-m="${m}" class="${(me[key] || 2) === m ? 'cur' : ''}"><img src="${face(MODES[m].k, true)}" alt=""><b>${MODES[m].n}</b>${paws(m)}</button>`).join('')}</div>`;
+  box.innerHTML = `<div class="modes">${list.map((o, i) => `<button data-m="${o.m}" class="${(me[key] ?? 2) === o.m ? 'cur' : ''}"><img src="${face(o.k, true)}" alt=""><b>${o.n}</b>${paws(i + 1, list.length)}</button>`).join('')}</div>`;
   document.body.append(box);
   $$('button', box).forEach(b => b.onclick = () => { const m = +b.dataset.m; if (me[key] !== m) { me[key] = m; if (key === 'mode') me.cur = null; } save(); box.remove(); cb(); });
 }
