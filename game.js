@@ -42,11 +42,11 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catc
 // Figurinha: a figura do tema dentro de um selo.
 const badge = l => { const { f } = Themes.sticker(l); return `<span class="badge-s" style="background:${bg(f)}"><img src="${face(f, true)}" alt=""></span>`; };
 const modeOf = p => p.mode || 2;
-const MODES = [null, { n: 'Filhote', k: 'pinto' }, { n: 'Esperto', k: 'raposa' }, { n: 'Mestre', k: 'leao' }];
+const MODES = [null, { n: 'Iniciante', k: 'pinto' }, { n: 'Médio', k: 'raposa' }, { n: 'Difícil', k: 'leao' }, { n: 'Fácil', k: 'coelho' }], ORDER = [1, 4, 2, 3]; // o Fácil chegou depois: guarda o número 4 para não mudar o nível de quem já jogava
 const paws = (n, of = 3) => `<span class="paws">${[1, 2, 3, 4].slice(0, of).map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><ellipse cx="12" cy="16" rx="6" ry="5"/><circle cx="4.5" cy="10.5" r="2.6"/><circle cx="9.3" cy="6" r="2.8"/><circle cx="14.7" cy="6" r="2.8"/><circle cx="19.5" cy="10.5" r="2.6"/></svg>`).join('')}</span>`;
 const starRow = n => `<span class="stars mini">${[1, 2, 3].map(i => I.star.replace('<svg', `<svg class="${i <= n ? 'on' : ''}"`)).join('')}</span>`;
 // Escolha de dificuldade, por jogador.
-function chooseMode(cb, key = 'mode', list = [1, 2, 3].map(m => ({ m, ...MODES[m] }))) {
+function chooseMode(cb, key = 'mode', list = ORDER.map(m => ({ m, ...MODES[m] }))) {
   const box = document.createElement('div'); box.className = 'win';
   box.innerHTML = `<div class="modes">${list.map((o, i) => `<button data-m="${o.m}" class="${(me[key] ?? 2) === o.m ? 'cur' : ''}"><img src="${face(o.k, true)}" alt=""><b>${o.n}</b>${paws(i + 1, list.length)}</button>`).join('')}</div>`;
   document.body.append(box);
@@ -111,7 +111,7 @@ function newProfile() {
   screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button></div><div class="center scroll" style="justify-content:safe center"><h1>Escolha seu bicho</h1><div class="pick">${KINDS.map(k => `<button data-k="${k}" aria-label="${k}" style="background:${bg(k)}"><img src="${face(k)}" alt=""></button>`).join('')}</div><input maxlength="12" placeholder="Nome" autocomplete="off" aria-label="Nome"><button class="big">Pronto</button></div>`);
   const mark = () => $$('.pick button').forEach(b => b.classList.toggle('on', b.dataset.k === av)); mark();
   on('.pick button', b => { av = b.dataset.k; mark(); }); on('.back', profiles);
-  on('.big', () => { me = { name: $('input').value.trim(), av, done: 0, extra: 0, cur: null }; db.profiles.push(me); save(); chooseMode(() => { me.bmode = me.mode; save(); hub(); }); });
+  on('.big', () => { me = { name: $('input').value.trim(), av, done: 0, extra: 0, cur: null }; db.profiles.push(me); save(); chooseMode(() => { me.bmode = ORDER.indexOf(me.mode); save(); hub(); }); });
 }
 // Escolha do jogo.
 function hub() {
@@ -130,7 +130,7 @@ function map() {
   setSky(WORLDS[0]); const now = me.done;
   let h = ''; for (let w = 0; w * 6 < Math.max(TOTAL, now + 1); w++) { h += `<div class="world" style='background-image:${scene(WORLDS[w % 5])}'>`;
     for (let l = w * 6; l < w * 6 + 6; l++) h += `<button class="lv ${l < now ? '' : l === now ? 'now' : me.open ? '' : 'lock'}" data-l="${l}" aria-label="Fase ${l + 1}">${l < now ? `${badge(l)}${starRow((me.st || {})[l] || 1)}` : l + 1}</button>`; h += '</div>'; }
-  screen(`<div class="bar"><button class="round back" aria-label="Jogos">${I.home}</button><button class="who" aria-label="Dificuldade"><img src="${face(me.av, true)}" width="54" alt="">${paws(modeOf(me))}</button><button class="round theme" aria-label="Figuras"><img src="${face(THEME_ICON[me.theme] || 'e:🎲')}" width="36" alt=""></button><button class="round book" aria-label="Álbum">${I.book}</button></div><div class="scroll">${h}</div>`);
+  screen(`<div class="bar"><button class="round back" aria-label="Jogos">${I.home}</button><button class="who" aria-label="Dificuldade"><img src="${face(me.av, true)}" width="54" alt="">${paws(ORDER.indexOf(modeOf(me)) + 1, 4)}</button><button class="round theme" aria-label="Figuras"><img src="${face(THEME_ICON[me.theme] || 'e:🎲')}" width="36" alt=""></button><button class="round book" aria-label="Álbum">${I.book}</button></div><div class="scroll">${h}</div>`);
   on('.back', hub); on('.book', () => album(map)); on('.who', () => chooseMode(map)); on('.theme', () => chooseTheme(map));
   on('.lv', b => { const l = +b.dataset.l; if (l <= now || me.open) play(l); else b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 200); });
   const n = $('.now'); if (n) n.scrollIntoView({ block: 'center' });
@@ -152,8 +152,8 @@ function parents() {
 }
 
 /* ---------- partida ---------- */
-const COMBO = [0, 9000, 10000, 14000]; // o Mestre procura por mais tempo
-const HINT = [0, 12000, 25000, Infinity]; // o Mestre não recebe dica sozinho
+const COMBO = [0, 9000, 10000, 14000, 9500]; // o Difícil procura por mais tempo
+const HINT = [0, 12000, 25000, Infinity, 18000]; // o Difícil não recebe dica sozinho
 function play(level) {
   const w = world(level); setSky(w);
   screen(`<div class="bar"><button class="round back" aria-label="Voltar ao mapa">${I.back}</button><div class="prog"><i></i></div><button class="round bulb" aria-label="Dica">${I.bulb}</button></div>
@@ -225,7 +225,7 @@ async function match(a, b, magic) {
   const f = document.createElement('img'); f.className = 'fly'; f.src = face(a.face, true); const S = Math.min(170, 92 + n * 8); Object.assign(f.style, { width: S + 'px', left: C.x - S / 2 + 'px', top: C.y - S / 2 + 'px' }); document.body.append(f);
   f.animate([{ transform: 'scale(.3)', opacity: 1 }, { transform: 'scale(1.15) rotate(-7deg)', opacity: 1, offset: .35 }, { transform: 'scale(1) rotate(5deg)', opacity: 1, offset: .65 }, { transform: 'translateY(-70px) scale(.7)', opacity: 0 }], { duration: 760, easing: 'ease-out' }).finished.then(() => f.remove(), () => f.remove());
   if (G.tiles.every(t => t.gone)) { if (!G.over) win(); return; }
-  if (!magic && n % 4 === 0) { parade(a.face); await wait(350); if (G === game && G.mode < 3 && !G.over) magicPair(); }
+  if (!magic && n % 4 === 0) { parade(a.face); await wait(350); if (G === game && G.mode !== 3 && !G.over) magicPair(); }
   if (G === game && !G.over && !G.busy && !Logic.findPair(G.tiles, G.sides)) { await wait(350); if (G === game && !G.over && !Logic.findPair(G.tiles, G.sides)) reshuffle(); }
 }
 // A cada 4 combos, estrelas voam e resolvem um par de presente.

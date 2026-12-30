@@ -48,11 +48,11 @@
     for (const o of all) { if (o.gone || o === t) continue; if (covers(o, t)) return false; if (sides) { l = l || beside(o, t, -2); r = r || beside(o, t, 2); } }
     return !(l && r);
   }
-  // 1 Filhote, 2 Esperto, 3 Mestre: quantas figuras diferentes e quantas parecidas (do mesmo grupo).
+  // 1 Iniciante, 4 Fácil, 2 Médio, 3 Difícil: quantas figuras diferentes e quantas parecidas (do mesmo grupo).
   function pickFaces(level, pairs, mode, groups, r) {
     const all = groups.reduce((n, q) => n + q.length, 0);
-    const n = Math.min(all, pairs, mode === 1 ? 4 + Math.floor(level * .5) : mode === 2 ? 7 + level : Math.max(8, Math.ceil(pairs * .85)));
-    const v = mode === 1 ? 1 : mode === 2 ? (level < 4 ? 1 : level < 14 ? 2 : 3) : (level < 4 ? 2 : level < 14 ? 3 : 5);
+    const n = Math.min(all, pairs, mode === 1 ? 4 + Math.floor(level * .5) : mode === 4 ? 5 + Math.floor(level * .75) : mode === 2 ? 7 + level : Math.max(8, Math.ceil(pairs * .85)));
+    const v = mode === 1 ? 1 : mode === 4 ? (level < 10 ? 1 : 2) : mode === 2 ? (level < 4 ? 1 : level < 14 ? 2 : 3) : (level < 4 ? 2 : level < 14 ? 3 : 5);
     const pools = shuffle(groups.map(q => shuffle(q.slice(), r)), r), out = [];
     while (out.length < n) for (const q of pools) out.push(...q.splice(0, v));
     return out.slice(0, n);
