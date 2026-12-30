@@ -123,8 +123,10 @@ function hub() {
     <button class="gcard fruit" data-g="r"><span class="gart4">${['🍒', '🍊', '🍉'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}</span><b>Frutas</b></button>
     <button class="gcard park" data-g="p"><span class="gart4">${['🚙', '🚕', '🚚'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}</span><b>Carros</b></button>
     <button class="gcard snack" data-g="l"><span class="gart4">${['🍟', '🥤', '🍔'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}</span><b>Lanchonete</b></button>
-    <button class="gcard art" data-g="t"><span class="gart4">${[4, 1, 2].map(i => `<img src="${T.thumb(i)}" alt="">`).join('')}</span><b>Ateliê</b></button></div>`);
-  on('.back', profiles); on('.book', () => album(hub)); on('.gcard', b => ({ m: map, b: B.map, f: F.play, r: R.play, p: P.map, l: L.play, t: T.map })[b.dataset.g]());
+    <button class="gcard art" data-g="t"><span class="gart4">${[4, 1, 2].map(i => `<img src="${T.thumb(i)}" alt="">`).join('')}</span><b>Ateliê</b></button>
+    <button class="gcard slash" data-g="x"><span class="gart4">${['🍓', '🍍', '🍏'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}<u></u></span><b>Corta-frutas</b></button>
+    <button class="gcard track" data-g="n"><span class="gart4">${['🚃', '🚃', '🚂'].map(f => `<img src="${face('e:' + f)}" alt="" style="transform:scaleX(-1)">`).join('')}</span><b>Trem</b></button></div>`);
+  on('.back', profiles); on('.book', () => album(hub)); on('.gcard', b => ({ m: map, b: B.map, f: F.play, r: R.play, p: P.map, l: L.play, t: T.map, x: X.map, n: N.map })[b.dataset.g]());
 }
 function map() {
   setSky(WORLDS[0]); const now = me.done;
@@ -137,7 +139,7 @@ function map() {
 }
 function album(back) {
   const n = Math.max(TOTAL, me.done);
-  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><span style="width:56px"></span></div><div class="scroll"><div class="album">${Array.from({ length: n }, (_, i) => i < me.done ? `<div class="got" style="animation-delay:${Math.min(i, 20) * 40}ms">${badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: Math.max(B.TOTAL, B.data().done) }, (_, i) => i < B.data().done ? `<div class="got">${B.badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: F.TOTAL }, (_, i) => i < (F.data().built || []).length ? `<div class="got">${F.badge(i)}</div>` : '<div></div>').join('')}</div>${[R, P, L, T].map(q => `<div class="album second">${Array.from({ length: q.TOTAL }, (_, i) => q.has(i) ? `<div class="got">${q.badge(i)}</div>` : '<div></div>').join('')}</div>`).join('')}</div>`);
+  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><span style="width:56px"></span></div><div class="scroll"><div class="album">${Array.from({ length: n }, (_, i) => i < me.done ? `<div class="got" style="animation-delay:${Math.min(i, 20) * 40}ms">${badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: Math.max(B.TOTAL, B.data().done) }, (_, i) => i < B.data().done ? `<div class="got">${B.badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: F.TOTAL }, (_, i) => i < (F.data().built || []).length ? `<div class="got">${F.badge(i)}</div>` : '<div></div>').join('')}</div>${[R, P, L, T, X, N].map(q => `<div class="album second">${Array.from({ length: q.TOTAL }, (_, i) => q.has(i) ? `<div class="got">${q.badge(i)}</div>` : '<div></div>').join('')}</div>`).join('')}</div>`);
   on('.back', back);
   on('.got', d => { const r = d.getBoundingClientRect(); burst(r.x + r.width / 2, r.y + r.height / 2, 16, .7); d.animate([{ transform: 'none' }, { transform: 'scale(1.25) rotate(12deg)' }, { transform: 'none' }], 400); });
 }
@@ -269,7 +271,7 @@ async function checkReady() { const c = await caches.open(APP_CACHE); return (aw
 
 const B = Blocos({ $, $$, app, on, I, screen, save, hub, album, chooseMode, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } });
 const F = Fazenda({ $, app, on, I, screen, save, hub, chooseMode, paws, confetti, KINDS, me: () => me, onLeave: f => { leave = f; } });
-const UI = { KINDS, $, app, on, I, screen, save, hub, album, chooseMode, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } }, R = Frutas(UI), P = Patio(UI), L = Lanchonete(UI), T = Atelie(UI);
+const UI = { KINDS, $, app, on, I, screen, save, hub, album, chooseMode, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } }, R = Frutas(UI), P = Patio(UI), L = Lanchonete(UI), T = Atelie(UI), X = Corta(UI), N = Trem(UI);
 
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { sizeFx(); layout(); }, 80); });
 document.addEventListener('gesturestart', e => e.preventDefault());
