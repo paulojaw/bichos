@@ -74,7 +74,7 @@ function burst(x, y, n, power = 1) {
 function confetti() { for (let i = 0; i < 110; i++) parts.push({ x: Math.random() * innerWidth, y: -20 - Math.random() * 260, vx: (Math.random() - .5) * 90, vy: 90 + Math.random() * 170, r: 6 + Math.random() * 6, c: COL[i % 7], k: i % 3, a: 0, w: (Math.random() - .5) * 10, t: 0, life: 3.4, g: 60 }); kick(); }
 function kick() { if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); } }
 function step(now) {
-  const dt = Math.max(0, Math.min(.04, (now - last) / 1000)); // o 1º quadro pode vir com horário anterior ao de kick() last = now;
+  const dt = Math.max(0, Math.min(.04, (now - last) / 1000)); last = now; // o 1º quadro pode vir com horário anterior ao de kick()
   cx.setTransform(dpr, 0, 0, dpr, 0, 0); cx.clearRect(0, 0, innerWidth, innerHeight);
   parts = parts.filter(p => (p.t += dt) < p.life).slice(-320);
   for (const p of parts) { const q = 1 - p.t / p.life;
@@ -121,8 +121,10 @@ function hub() {
     <button class="gcard dark" data-g="b"><span class="gart2">${['#FF4D5E', '#FFC92B', '#35CE6B', '#2F9BFF', '#9B5CFF', '#FF8A2B'].map(c => `<i style="background:${c}"></i>`).join('')}<u></u><s></s></span><b>Blocos</b></button>
     <button class="gcard farm" data-g="f"><span class="gart3">${[F.wheat, face('pinto', true), face('e:🥚'), face('vaca', true), face('e:🍞')].map(f => `<img src="${f}" alt="">`).join('')}</span><b>Fazenda</b></button>
     <button class="gcard fruit" data-g="r"><span class="gart4">${['🍒', '🍊', '🍉'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}</span><b>Frutas</b></button>
-    <button class="gcard park" data-g="p"><span class="gart4">${['🚙', '🚕', '🚚'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}</span><b>Carros</b></button></div>`);
-  on('.back', profiles); on('.book', () => album(hub)); on('.gcard', b => ({ m: map, b: B.map, f: F.play, r: R.play, p: P.map })[b.dataset.g]());
+    <button class="gcard park" data-g="p"><span class="gart4">${['🚙', '🚕', '🚚'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}</span><b>Carros</b></button>
+    <button class="gcard snack" data-g="l"><span class="gart4">${['🍟', '🥤', '🍔'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}</span><b>Lanchonete</b></button>
+    <button class="gcard art" data-g="t"><span class="gart4">${[4, 1, 2].map(i => `<img src="${T.thumb(i)}" alt="">`).join('')}</span><b>Ateliê</b></button></div>`);
+  on('.back', profiles); on('.book', () => album(hub)); on('.gcard', b => ({ m: map, b: B.map, f: F.play, r: R.play, p: P.map, l: L.play, t: T.map })[b.dataset.g]());
 }
 function map() {
   setSky(WORLDS[0]); const now = me.done;
@@ -135,7 +137,7 @@ function map() {
 }
 function album(back) {
   const n = Math.max(TOTAL, me.done);
-  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><span style="width:56px"></span></div><div class="scroll"><div class="album">${Array.from({ length: n }, (_, i) => i < me.done ? `<div class="got" style="animation-delay:${Math.min(i, 20) * 40}ms">${badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: Math.max(B.TOTAL, B.data().done) }, (_, i) => i < B.data().done ? `<div class="got">${B.badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: F.TOTAL }, (_, i) => i < (F.data().built || []).length ? `<div class="got">${F.badge(i)}</div>` : '<div></div>').join('')}</div>${[R, P].map(q => `<div class="album second">${Array.from({ length: q.TOTAL }, (_, i) => q.has(i) ? `<div class="got">${q.badge(i)}</div>` : '<div></div>').join('')}</div>`).join('')}</div>`);
+  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><span style="width:56px"></span></div><div class="scroll"><div class="album">${Array.from({ length: n }, (_, i) => i < me.done ? `<div class="got" style="animation-delay:${Math.min(i, 20) * 40}ms">${badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: Math.max(B.TOTAL, B.data().done) }, (_, i) => i < B.data().done ? `<div class="got">${B.badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: F.TOTAL }, (_, i) => i < (F.data().built || []).length ? `<div class="got">${F.badge(i)}</div>` : '<div></div>').join('')}</div>${[R, P, L, T].map(q => `<div class="album second">${Array.from({ length: q.TOTAL }, (_, i) => q.has(i) ? `<div class="got">${q.badge(i)}</div>` : '<div></div>').join('')}</div>`).join('')}</div>`);
   on('.back', back);
   on('.got', d => { const r = d.getBoundingClientRect(); burst(r.x + r.width / 2, r.y + r.height / 2, 16, .7); d.animate([{ transform: 'none' }, { transform: 'scale(1.25) rotate(12deg)' }, { transform: 'none' }], 400); });
 }
@@ -267,7 +269,7 @@ async function checkReady() { const c = await caches.open(APP_CACHE); return (aw
 
 const B = Blocos({ $, $$, app, on, I, screen, save, hub, album, chooseMode, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } });
 const F = Fazenda({ $, app, on, I, screen, save, hub, chooseMode, paws, confetti, KINDS, me: () => me, onLeave: f => { leave = f; } });
-const UI = { $, app, on, I, screen, save, hub, album, chooseMode, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } }, R = Frutas(UI), P = Patio(UI);
+const UI = { KINDS, $, app, on, I, screen, save, hub, album, chooseMode, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } }, R = Frutas(UI), P = Patio(UI), L = Lanchonete(UI), T = Atelie(UI);
 
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { sizeFx(); layout(); }, 80); });
 document.addEventListener('gesturestart', e => e.preventDefault());

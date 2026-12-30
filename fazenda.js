@@ -19,7 +19,7 @@ window.Fazenda = ui => {
     ui.screen(`<div class="bar"><button class="round back" aria-label="Jogos">${I.home}</button><div class="goal"><img alt=""><span><i></i></span></div><div class="coins"><img src="${face(ICON.moeda)}" alt="Moedas"><b>0</b></div><button class="round pause" aria-label="Pausa">${I.pause}</button></div><div id="board"><canvas id="cv"></canvas></div>`, 'fazenda');
     $('#sky').style.backgroundImage = 'linear-gradient(#8FD067,#8FD067)';
     const cv = $('#cv'), x = cv.getContext('2d'), board = $('#board'), S = C.create(data(), ui.me().fmode), hero = ui.me().av;
-    let k = 1, dpr = 1, VW = 380, VH = 700, cam = { x: 0, y: 0 }, raf = 0, last = 0, alive = true, paused = false, inp = { x: 0, y: 0 }, joy = null, fly = [], parts = [], texts = [], sp = {}, ground = null, tm = 0, saveT = 0, tip = null, tipT = 0, chain = 0, chainT = 0, grow = {}, bounce = 0, shown = {}, idle = 0;
+    let k = 1, dpr = 1, VW = 380, VH = 700, cam = { x: 0, y: 0 }, raf = 0, last = 0, alive = true, paused = false, inp = { x: 0, y: 0 }, joy = null, used = false, fly = [], parts = [], texts = [], sp = {}, ground = null, tm = 0, saveT = 0, tip = null, tipT = 0, chain = 0, chainT = 0, grow = {}, bounce = 0, shown = {}, idle = 0;
     const guests = ui.KINDS.filter(q => q !== hero && !HELP.includes(q) && !Object.values(KEEP).includes(q));
     const persist = () => { ui.me().fz = C.pack(S); ui.save(); };
 
@@ -39,7 +39,7 @@ window.Fazenda = ui => {
       for (const b of S.beds) { const w = b.c * b.s + 24, h = b.r * b.s + 30; g.fillStyle = 'rgba(60,40,20,.18)'; rr(g, b.x - w / 2, b.y - h / 2 + 6, w, h, 18); g.fill(); g.fillStyle = b.k === 'maca' ? '#A6D977' : '#B07B4A'; rr(g, b.x - w / 2, b.y - h / 2, w, h, 18); g.fill(); if (b.k !== 'maca') { g.strokeStyle = 'rgba(90,55,25,.3)'; g.lineWidth = 5; for (let j = 0; j < b.r; j++) { const Y = b.y + (j - (b.r - 1) / 2) * b.s + 8; g.beginPath(); g.moveTo(b.x - w / 2 + 14, Y); g.lineTo(b.x + w / 2 - 14, Y); g.stroke(); } } }
       if (S.built.includes('lago')) { oval(g, 555, 112, 108, 62, '#E9D9A0'); oval(g, 555, 110, 98, 54, '#5FC4EE'); oval(g, 530, 98, 40, 14, 'rgba(255,255,255,.3)'); } }); }
     function fit() { dpr = Math.min(2, devicePixelRatio || 1); const w = board.clientWidth, h = board.clientHeight; k = Math.max(w / C.W, h / C.H, Math.min(w, h) / 440); VW = w / k; VH = h / k; cv.width = w * dpr; cv.height = h * dpr; sp = {}; makeGround(); camera(1); }
-    function camera(f) { const tx = Math.max(0, Math.min(C.W - VW, S.p.x - VW / 2)), ty = Math.max(0, Math.min(C.H - VH, S.p.y - VH * .52)); cam.x += (tx - cam.x) * f; cam.y += (ty - cam.y) * f; }
+    function camera(f) { const tx = Math.max(0, Math.min(C.W - VW, S.p.x - VW / 2)), ty = Math.max(0, Math.min(C.H + 130 - VH, S.p.y - VH * .5)); cam.x += (tx - cam.x) * f; cam.y += (ty - cam.y) * f; }
 
     /* ---- efeitos ---- */
     const spark = (X, Y, c, n, v = 110) => { for (let i = 0; i < n && parts.length < 160; i++) { const a = Math.random() * TAU, q = v * (.4 + Math.random()); parts.push({ X, Y, vx: Math.cos(a) * q, vy: Math.sin(a) * q - 50, c: Array.isArray(c) ? c[i % c.length] : c, t: .5 + Math.random() * .3, r: 2 + Math.random() * 3 }); } };
@@ -82,7 +82,7 @@ window.Fazenda = ui => {
     function bubble(c) { const ks = Object.keys(c.full).filter(q => c.need[q] > 0), n = c.st === 'wait' ? ks.length : 0; if (!n) return; const w = 48 * n + 8, X = c.x - w / 2, Y = c.y - 108; x.fillStyle = 'rgba(40,40,60,.18)'; rr(x, X, Y + 3, w, 42, 14); x.fill(); x.fillStyle = '#fff'; rr(x, X, Y, w, 42, 14); x.fill(); x.beginPath(); x.moveTo(c.x - 7, Y + 41); x.lineTo(c.x, Y + 50); x.lineTo(c.x + 7, Y + 41); x.fill();
       ks.forEach((q, i) => { put(ICON[q], X + 4 + i * 48 + 24, Y + 16, 27); for (let j = 0; j < c.full[q]; j++) oval(x, X + 28 + i * 48 + (j - (c.full[q] - 1) / 2) * 9, Y + 35, 3.3, 3.3, j < c.full[q] - c.need[q] ? '#34B36B' : '#D8D3DC'); }); }
     function draw() {
-      const q = k * dpr; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#8FD067'; x.fillRect(0, 0, cv.width, cv.height); x.setTransform(q, 0, 0, q, -cam.x * q, -cam.y * q); x.drawImage(ground, 0, 0, C.W, C.H);
+      const q = k * dpr; x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = '#8FD067'; x.fillRect(0, 0, cv.width, cv.height); x.setTransform(q, 0, 0, q, -cam.x * q, -cam.y * q); x.drawImage(ground, 0, 0, C.W, C.H); x.fillStyle = '#F0DDAB'; x.fillRect(230, C.H - 1, 300, 140);
       if (S.built.includes('lago')) for (let i = 0; i < 3; i++) put('e:🦆', 555 + Math.cos(tm * .3 + i * 2.1) * 62, 108 + Math.sin(tm * .3 + i * 2.1) * 26, 27);
       C.pads(S).forEach((b, i) => pad(b, i === 0));
       const L = []; const add = (y, f) => L.push([y, f]);
@@ -105,8 +105,12 @@ window.Fazenda = ui => {
       x.textAlign = 'center'; x.textBaseline = 'middle'; for (const t of texts) { x.globalAlpha = Math.min(1, t.a * 2); x.font = `900 ${t.s}px ui-rounded,system-ui,"Apple Color Emoji",sans-serif`; x.lineWidth = 6; x.strokeStyle = 'rgba(60,40,60,.6)'; if (/[x+\d]/.test(t.t)) x.strokeText(t.t, t.X, t.Y); x.fillStyle = t.c; x.fillText(t.t, t.X, t.Y); } x.globalAlpha = 1;
       if (tip && idle > 1.2) { const dx = tip.x - S.p.x, dy = tip.y - S.p.y, d = Math.hypot(dx, dy); if (d > 46) { const o = 62 + Math.sin(tm * 6) * 6; x.save(); x.translate(S.p.x + dx / d * o, S.p.y - 14 + dy / d * o); x.rotate(Math.atan2(dy, dx)); x.fillStyle = '#fff'; x.strokeStyle = '#34B36B'; x.lineWidth = 4; x.lineJoin = 'round'; x.beginPath(); x.moveTo(17, 0); x.lineTo(-5, -14); x.lineTo(-5, -6); x.lineTo(-17, -6); x.lineTo(-17, 6); x.lineTo(-5, 6); x.lineTo(-5, 14); x.closePath(); x.stroke(); x.fill(); x.restore(); } }
       const dusk = Math.max(0, (S.day - C.DAY + 60) / 60); if (dusk) { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = `rgba(30,25,90,${.42 * dusk})`; x.fillRect(0, 0, cv.width, cv.height); }
-      if (joy) { x.setTransform(dpr, 0, 0, dpr, 0, 0); oval(x, joy.x, joy.y, 46, 46, 'rgba(255,255,255,.32)'); oval(x, joy.x + inp.x * 34, joy.y + inp.y * 34, 21, 21, 'rgba(255,255,255,.85)'); }
+      stick();
     }
+    function stick() { x.setTransform(dpr, 0, 0, dpr, 0, 0); const b = base(), on = !!joy, kx = b.x + inp.x * 34, ky = b.y + inp.y * 34; oval(x, b.x, b.y, JR, JR, on ? 'rgba(40,50,70,.42)' : 'rgba(40,50,70,.28)'); x.strokeStyle = 'rgba(255,255,255,.75)'; x.lineWidth = 3; x.beginPath(); x.arc(b.x, b.y, JR, 0, TAU); x.stroke();
+      x.fillStyle = 'rgba(255,255,255,.75)'; for (let i = 0; i < 4; i++) { x.save(); x.translate(b.x, b.y); x.rotate(i * Math.PI / 2); x.beginPath(); x.moveTo(53, 0); x.lineTo(44, -7); x.lineTo(44, 7); x.closePath(); x.fill(); x.restore(); }
+      oval(x, kx, ky + 3, 29, 29, 'rgba(20,30,50,.3)'); oval(x, kx, ky, 29, 29, '#fff'); oval(x, kx, ky, 21, 21, on ? '#FF6B8B' : '#E3E8F0'); oval(x, kx - 6, ky - 7, 7, 5, 'rgba(255,255,255,.7)');
+      if (!used && S.orders < 2) { x.font = '40px "Apple Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('👆', b.x + Math.sin(tm * 2.6) * 30, b.y + 22); } }
     function hud() { const b = C.pads(S)[0], r = Math.min(1, ((S.paid[b.id] || 0) + S.coins) / b.cost); if (shown.c !== S.coins) { shown.c = S.coins; $('.coins b').textContent = S.coins; } if (shown.g !== b.id) { shown.g = b.id; $('.goal img').src = face(PADI[b.id], true); } const w = Math.round(r * 100); if (shown.r !== w) { shown.r = w; $('.goal i').style.width = w + '%'; $('.goal').classList.toggle('full', w >= 100); } }
     function loop(now) { if (!alive) return; raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.034, (now - last) / 1000)); last = now; if (paused) return;
       tm += dt; C.step(S, dt, inp); events(); if (!alive) return; idle = S.p.mv ? Math.max(0, idle - dt * 3) : idle + dt; if (S.orders < 4) idle = Math.max(idle, 2); if ((tipT -= dt) < 0) { tipT = .3; tip = C.guide(S); }
@@ -114,10 +118,13 @@ window.Fazenda = ui => {
       fly.forEach(f => { f.t += dt * 4.2; }); fly = fly.filter(f => f.t < 1); parts.forEach(p => { p.t -= dt; p.X += p.vx * dt; p.Y += p.vy * dt; p.vy += 330 * dt; }); parts = parts.filter(p => p.t > 0); texts.forEach(t => { t.a -= dt * .9; t.Y -= 30 * dt; }); texts = texts.filter(t => t.a > 0);
       camera(1 - Math.exp(-dt * 4.5)); hud(); draw(); if ((saveT += dt) > 8) { saveT = 0; persist(); } }
 
-    /* ---- toque: arrastar em qualquer lugar ---- */
-    let id = null; const pos = e => { const r = board.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }, drop = e => { if (e && e.pointerId !== id) return; id = null; joy = null; inp = { x: 0, y: 0 }; };
-    board.addEventListener('pointerdown', e => { if (paused) return; id = e.pointerId; joy = pos(e); inp = { x: 0, y: 0 }; try { board.setPointerCapture(id); } catch (_) {} });
-    board.addEventListener('pointermove', e => { if (e.pointerId !== id || !joy) return; const p = pos(e); let dx = p.x - joy.x, dy = p.y - joy.y, d = Math.hypot(dx, dy); if (d > 60) { joy.x += dx * (1 - 60 / d); joy.y += dy * (1 - 60 / d); dx *= 60 / d; dy *= 60 / d; } const v = Math.min(1, Math.hypot(dx, dy) / 40), n = Math.hypot(dx, dy) || 1; inp = { x: dx / n * v, y: dy / n * v }; });
+    /* ---- joystick fixo no canto direito, para o polegar ---- */
+    const JR = 62, base = () => ({ x: board.clientWidth - JR - 26, y: board.clientHeight - JR - 30 });
+    let id = null; const drop = e => { if (e && e.pointerId !== id) return; id = null; joy = null; inp = { x: 0, y: 0 }; };
+    function steer(e) { const r = board.getBoundingClientRect(), b = base(), dx = e.clientX - r.left - b.x, dy = e.clientY - r.top - b.y, d = Math.hypot(dx, dy); if (d < 9) { inp = { x: 0, y: 0 }; return; } const v = Math.min(1, .35 + (d - 9) / 34); inp = { x: dx / d * v, y: dy / d * v }; used = true; }
+    // a área que responde é maior que o desenho; depois de tocar, o dedo pode sair dela
+    board.addEventListener('pointerdown', e => { if (paused || id !== null) return; const r = board.getBoundingClientRect(), b = base(); if (Math.hypot(e.clientX - r.left - b.x, e.clientY - r.top - b.y) > JR + 34) return; id = e.pointerId; joy = 1; steer(e); try { board.setPointerCapture(id); } catch (_) {} });
+    board.addEventListener('pointermove', e => { if (e.pointerId === id) steer(e); });
     board.addEventListener('pointerup', drop); board.addEventListener('pointercancel', drop);
     const go = () => { paused = false; last = performance.now(); const w = document.querySelector('.win'); if (w) w.remove(); };
     const stop = html => { paused = true; drop(); persist(); const w = document.createElement('div'); w.className = 'win'; w.innerHTML = html; document.body.append(w); return w; };
