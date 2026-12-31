@@ -45,17 +45,17 @@
   function create(level, mode, H, r = Math.random, mercy = false) {
     const M = MODES[mode], idx = level < LEVELS.length ? level : isBoss(level) ? 5 + 6 * (Math.floor(level / 6) % 5) : 12 + (level * 7) % 17;
     let def = LEVELS[idx]; if (!isBoss(level) && def.boss !== undefined) def = LEVELS[idx - 1];
-    const extra = level >= LEVELS.length ? 1 : 0;
+    const extra = level >= LEVELS.length ? 1 : 0, low = M.soft && def.boss === undefined ? 70 : 0; // blocos mais perto: menos espera entre acertos
     const s = { level, mode, M, H, r, t: 0, bricks: [], drops: [], lasers: [], shots: [], balls: [], ev: [], fx: {}, lives: M.lives, lost: 0, combo: 0, sinceHit: 0, over: null,
       speed: Math.min(M.speed * 1.45, M.speed * (1 + Math.min(level, 30) * .008)), pad: { x: W / 2, y: H - 46, w: M.pad, h: 13 } };
     def.rows.forEach((row, j) => [...row].forEach((c, i) => { if (c === '.') return; if (M.soft === 2 && c === '#') c = '2';
       const hp = Math.max(1, (c === '2' ? 2 + extra : c === '3' ? 3 + extra : 1) - (M.soft === 2 ? (c === '3' ? 1 + extra : 1) : M.soft === 1 && c === '3' ? 1 : 0));
-      s.bricks.push({ x: X0 + i * BW, x0: X0 + i * BW, y: Y0 + j * BH, w: BW, h: BH, c, hp: c === '#' ? Infinity : hp, max: hp, on: true, m: (def.m[j] || 0) * (M.soft === 2 ? 0 : M.soft === 1 ? .6 : 1) }); }));
+      s.bricks.push({ x: X0 + i * BW, x0: X0 + i * BW, y: Y0 + low + j * BH, w: BW, h: BH, c, hp: c === '#' ? Infinity : hp, max: hp, on: true, m: (def.m[j] || 0) * (M.soft === 2 ? 0 : M.soft === 1 ? .6 : 1) }); }));
     if (def.boss !== undefined) { const hp = Math.round((14 + def.boss * 6) * M.boss * (1 + extra * .4)); s.boss = { k: def.boss, x: W / 2, y: 84, r: 42, hp, max: hp, shot: 2.5, hit: 0, tp: 6, spawn: 9 }; }
     if (mercy) { s.shield = true; s.fx.big = 20; }
     serve(s); return s;
   }
-  function serve(s) { s.balls = [{ x: s.pad.x, y: s.pad.y - 7, vx: 0, vy: 0, r: 6, stuck: 0, pt: 0 }]; s.waiting = true; if (s.M.guard) s.shield = true; }
+  function serve(s) { s.balls = (s.M.soft ? [-13, 13] : [0]).map(q => ({ x: s.pad.x + q, y: s.pad.y - 7, vx: 0, vy: 0, r: 6, stuck: q, pt: 0 })); s.waiting = true; if (s.M.guard) s.shield = true; }
   const padW = s => s.pad.w * (s.fx.big > 0 ? 1.55 : 1) * (s.fx.small > 0 ? .6 : 1);
   const curSpeed = s => s.speed * (1 + s.M.grow * Math.min(1, s.t / 90)) * (s.fx.slow > 0 ? .68 : 1) * (s.fx.fast > 0 ? 1.25 : 1);
   function launch(s) { let any = false; for (const b of s.balls) if (b.stuck !== null) { any = true; const a = b.stuck / 40 + (s.r() - .5) * .3; b.vx = Math.sin(a); b.vy = -Math.cos(a); b.stuck = null; b.pt = 0; } s.waiting = false; return any; }
@@ -72,7 +72,7 @@
   function power(s, k) {
     s.ev.push(['power', k]); const F = s.fx;
     if (k === 'multi') { const add = []; for (const b of s.balls) for (const d of [-.45, .45]) if (s.balls.length + add.length < 9) { const a = b.stuck !== null ? d : Math.atan2(b.vx, -b.vy) + d; add.push({ ...b, vx: Math.sin(a), vy: -Math.cos(a), stuck: null }); } s.balls.push(...add); if (add.length) s.waiting = s.balls.every(b => b.stuck !== null); }
-    else if (k === 'life') s.lives = Math.min(6, s.lives + 1); else if (k === 'shield') s.shield = true;
+    else if (k === 'life') { if (s.lives < 7) s.lives++; else s.shield = true; } else if (k === 'shield') s.shield = true;
     else if (k === 'big') { F.big = 14; F.small = 0; } else if (k === 'small') { F.small = 9; F.big = 0; }
     else if (k === 'slow') { F.slow = 9; F.fast = 0; } else if (k === 'fast') { F.fast = 8; F.slow = 0; }
     else F[k] = { laser: 8, fire: 6, magnet: 11 }[k];
@@ -102,6 +102,7 @@
   function boss(s, dt) {
     const B = s.boss; if (!B || B.hp <= 0) return; const rage = B.hp < B.max * .4 ? 1.5 : 1, q = s.M.boss; B.hit -= dt; B.t = (B.t || 0) + dt * rage; B.rage = rage > 1;
     B.x = W / 2 + Math.sin(B.t * (.7 + B.k * .1)) * (W / 2 - B.r - 8); B.y = 84 + Math.sin(B.t * 1.7) * (B.k > 1 ? 24 : 10);
+    if (s.waiting) return; // chefão só ataca com a bola em jogo
     if ((B.shot -= dt * rage) < 0) { B.shot = (2.9 - B.k * .25) / Math.sqrt(q); const n = B.k >= 3 ? 3 : B.k >= 1 && rage > 1 ? 2 : 1;
       for (let i = 0; i < n; i++) { const a = Math.atan2(s.pad.x - B.x, s.pad.y - B.y) + (i - (n - 1) / 2) * .32; s.shots.push({ x: B.x, y: B.y + B.r, vx: Math.sin(a) * 150 * Math.sqrt(q), vy: Math.cos(a) * 150 * Math.sqrt(q) }); } s.ev.push(['shoot', B]); }
     // chefões mais avançados reconstroem a barreira
@@ -126,7 +127,9 @@
     s.shots = s.shots.filter(q => q.y < s.H + 20);
     const left = s.bricks.filter(b => b.on && b.c !== '#');
     // Ajuda: se nada é atingido por muito tempo, cai um raio. Garante que toda fase acaba.
-    if (!s.boss && left.length && s.sinceHit > s.M.zap * (left.length > 8 ? 1.5 : 1)) { s.sinceHit = s.M.zap * .5; const b = left[Math.floor(s.r() * left.length)]; s.ev.push(['zap', b]); damage(s, b, 1); }
+    const slow = s.M.soft && left.length <= 3 ? 2.5 : s.M.zap * (left.length > 8 ? 1.5 : 1);
+    if (s.boss && s.M.soft && s.boss.hp > 1 && s.sinceHit > 8) { s.ev.push(['zap', s.boss]); hitBoss(s, 1, true); }
+    if (!s.boss && left.length && s.sinceHit > slow) { s.sinceHit = slow === 2.5 ? 0 : s.M.zap * .5; const b = left[Math.floor(s.r() * left.length)]; s.ev.push(['zap', b]); damage(s, b, 1); }
     if (!s.boss && !s.bricks.some(b => b.on && b.c !== '#')) { s.over = 'win'; return; }
     if (!s.over && !s.balls.length) { s.lives--; s.lost++; s.combo = 0; s.fx = {}; s.drops = []; s.lasers = []; s.shots = []; s.ev.push(['lost']); if (s.lives <= 0) s.over = 'lose'; else serve(s); }
   }

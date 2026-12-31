@@ -53,7 +53,9 @@
     if (s.M.swap && s.phase > 0 && s.wave && s.wave % s.M.swap === 0 && s.swapped !== s.wave) { if (left) return; s.swapped = s.wave; rule(s); s.hold = 1.9; return; }
     if (left <= (s.mode > 1 ? 1 : 0)) { s.hold = s.M.gap; launch(s); }
   }
+  // tela girou: tudo o que está no ar acompanha, para nada ficar fora do alcance
+  function resize(s, W, H) { const a = W / s.W, b = H / s.H; for (const o of s.obj) { o.x *= a; o.vx *= a; o.y *= b; o.vy *= b; o.g *= b; } if (s.giant) { s.giant.x = W / 2; s.giant.y = Math.min(s.giant.y * b, H + 170); s.giant.r = Math.min(W, H) * .29; } s.W = W; s.H = H; }
   const stars = s => { const q = s.seen ? Math.min(1, s.cut / s.seen) : 1; return q >= s.M.s3 && s.err < 3 ? 3 : q >= s.M.s2 && s.err < 6 ? 2 : 1; };
-  const api = { FRUITS, CACTUS, STAR, ICE, PHASES, MODES, TRAILS, trails, create, slice, step, stars, info };
+  const api = { FRUITS, CACTUS, STAR, ICE, PHASES, MODES, TRAILS, trails, create, slice, step, resize, stars, info };
   if (typeof module !== 'undefined') module.exports = api; else g.CortaCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

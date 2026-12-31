@@ -57,7 +57,7 @@ window.Fazenda = ui => {
     const top = a => ({ x: a.x - a.face * 13, y: a.y - 30 - Math.min(a.stack.length, 12) * 8 });
     function events() { for (const [e, a, b, c] of S.ev) {
       if (e === 'pick') { if (c === S.p) { bounce = 1; chain = chainT > 0 ? chain + 1 : 1; chainT = .9; if (chain % 4 === 0) say('x' + chain, S.p.x, S.p.y - 118, 20 + Math.min(16, chain)); spark(a.x, a.y - 14, b === 'maca' ? '#FF5A5A' : '#FFCB47', 4, 70); } toss(ICON[b], a, () => top(c)); }
-      else if (e === 'give') toss(ICON[c], top(a), { x: b.x, y: b.y + 8 });
+      else if (e === 'give') { if (a === S.p && !seen['f:' + b.id]) { seen['f:' + b.id] = 1; tipT = 0; say('😋', b.x, b.y - 70, 40); } toss(ICON[c], top(a), { x: b.x, y: b.y + 8 }); }
       else if (e === 'serve') { toss(ICON[c], top(a), { x: b.x, y: b.y - 34 }); }
       else if (e === 'done') { spark(a.x, a.y - 40, ['#FF6B8B', '#FFD034'], b ? 26 : 12); say(b ? '💖 x2' : '❤️', a.x, a.y - 66, b ? 34 : 26, '#FF4D6D'); hud(); }
       else if (e === 'gold') { spark(a.x, a.y - 16, ['#FFE98A', '#FFD034', '#fff'], 34, 170); say('+5', a.x, a.y - 40, 34); }
@@ -71,6 +71,8 @@ window.Fazenda = ui => {
       else if (e === 'open') spark(a.x, a.y, PARTY, 40, 200);
       else if (e === 'night') night(); }
       S.ev.length = 0; }
+    // bicho que nunca comeu: a seta fica acesa, primeiro até o trigo e depois até ele
+    function feed() { const m = S.makers.find(q => !seen['f:' + q.id] && q.in.trigo); if (!m) return null; const n = S.p.stack.filter(k => k === 'trigo').length; if (n >= m.in.trigo) return { x: m.x, y: m.y + 58, fix: 1 }; if (S.p.stack.length >= C.cap(S, S.p)) return null; let best = null, bd = 1e9; for (const b of S.beds) if (b.k === 'trigo') for (const q of b.plants) { const d = Math.hypot(q.x - S.p.x, q.y - S.p.y) + (q.g < 1 ? 900 : 0); if (d < bd) { bd = d; best = q; } } return best && { x: best.x, y: best.y, fix: 1 }; }
     const MAKER = id => C.MAKERS[id];
     function reward(id) { const d = document.createElement('div'); d.className = 'got-it'; reveal = 2.3; d.innerHTML = `<img src="${face(PADI[id], true)}" alt=""><b>${GOT[id]}</b>`; board.append(d); d.animate([{ transform: 'translate(-50%,-50%) scale(0) rotate(-40deg)' }, { transform: 'translate(-50%,-50%) scale(1.15) rotate(6deg)', offset: .25 }, { transform: 'translate(-50%,-50%) scale(1)', offset: .8 }, { transform: 'translate(-50%,-50%) scale(0)' }], { duration: 2300, easing: 'ease-out' }).finished.then(() => d.remove(), () => d.remove()); }
 
@@ -84,7 +86,7 @@ window.Fazenda = ui => {
       x.fillStyle = ROOF[m.id]; x.beginPath(); x.moveTo(m.x - 56, m.y - 30); x.lineTo(m.x - 34, m.y - 66); x.lineTo(m.x + 34, m.y - 66); x.lineTo(m.x + 56, m.y - 30); x.closePath(); x.fill(); x.fillStyle = 'rgba(255,255,255,.28)'; x.fillRect(m.x - 47, m.y - 42, 94, 5); oval(x, m.x, m.y - 50, 15, 15, '#fff'); put(ICON[m.out], m.x, m.y - 50, 21); x.restore();
       // entrada à esquerda (o que falta), saída à direita (o que está pronto)
       let i = 0; for (const q in m.in) { const n = m.buf[q] || 0, need = m.in[q] - n, X = m.x - 66, Y = m.y + 12 - i * 46;
-        if (need > 0) { const z = 1 + Math.sin(tm * 5) * (S.p.stack.includes(q) ? .14 : .05); oval(x, X, Y, 22 * z, 22 * z, '#FF8A1F'); oval(x, X, Y, 18.5 * z, 18.5 * z, '#fff'); put(ICON[q], X, Y, 29); if (need > 1) { oval(x, X - 17, Y - 15, 11, 11, '#FF8A1F'); x.fillStyle = '#fff'; x.font = '900 15px ui-rounded,system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(need, X - 17, Y - 14.5); } } // balão: "estou com fome disto"
+        if (need > 0) { const z = (seen['f:' + m.id] ? 1 : 1.35) + Math.sin(tm * 5) * (S.p.stack.includes(q) ? .14 : .05); oval(x, X, Y, 22 * z, 22 * z, '#FF8A1F'); oval(x, X, Y, 18.5 * z, 18.5 * z, '#fff'); put(ICON[q], X, Y, 29); if (need > 1) { oval(x, X - 17, Y - 15, 11, 11, '#FF8A1F'); x.fillStyle = '#fff'; x.font = '900 15px ui-rounded,system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(need, X - 17, Y - 14.5); } } // balão: "estou com fome disto"
         else { put(ICON[q], X, Y, 29); for (let j = 0; j < Math.min(6, n); j++) oval(x, X - 19, Y + 10 - j * 4.4, 3, 1.9, '#F28C28'); } i++; }
       for (let j = 0; j < m.outN; j++) put(ICON[m.out], m.x + 60 + (j % 2) * 18 - 6, m.y + 22 - Math.floor(j / 2) * 18, 28);
       if (m.p > 0) { x.strokeStyle = 'rgba(255,255,255,.7)'; x.lineWidth = 5; x.beginPath(); x.arc(m.x, m.y - 50, 18, 0, TAU); x.stroke(); x.strokeStyle = '#34B36B'; x.beginPath(); x.arc(m.x, m.y - 50, 18, -1.57, -1.57 + TAU * m.p); x.stroke(); } }
@@ -114,7 +116,7 @@ window.Fazenda = ui => {
       for (const f of fly) { const b = typeof f.b === 'function' ? f.b() : f.b, t = f.t; put(f.f, f.a.x + (b.x - f.a.x) * t, f.a.y + (b.y - f.a.y) * t - Math.sin(t * 3.14) * 34, f.s); }
       for (const p of parts) { x.globalAlpha = Math.min(1, p.t * 3); x.fillStyle = p.c; x.fillRect(p.X - p.r, p.Y - p.r, p.r * 2, p.r * 2); } x.globalAlpha = 1;
       x.textAlign = 'center'; x.textBaseline = 'middle'; for (const t of texts) { x.globalAlpha = Math.min(1, t.a * 2); x.font = `900 ${t.s}px ui-rounded,system-ui,"Apple Color Emoji",sans-serif`; x.lineWidth = 6; x.strokeStyle = 'rgba(60,40,60,.6)'; if (/[x+\d]/.test(t.t)) x.strokeText(t.t, t.X, t.Y); x.fillStyle = t.c; x.fillText(t.t, t.X, t.Y); } x.globalAlpha = 1;
-      if (tip && idle > S.M.hint) { const dx = tip.x - S.p.x, dy = tip.y - S.p.y, d = Math.hypot(dx, dy); if (d > 46) { const o = 62 + Math.sin(tm * 6) * 6; x.save(); x.translate(S.p.x + dx / d * o, S.p.y - 14 + dy / d * o); x.rotate(Math.atan2(dy, dx)); x.fillStyle = '#fff'; x.strokeStyle = '#34B36B'; x.lineWidth = 4; x.lineJoin = 'round'; x.beginPath(); x.moveTo(17, 0); x.lineTo(-5, -14); x.lineTo(-5, -6); x.lineTo(-17, -6); x.lineTo(-17, 6); x.lineTo(-5, 6); x.lineTo(-5, 14); x.closePath(); x.stroke(); x.fill(); x.restore(); } }
+      if (tip && (tip.fix || idle > S.M.hint)) { const dx = tip.x - S.p.x, dy = tip.y - S.p.y, d = Math.hypot(dx, dy); if (d > 46) { const o = 62 + Math.sin(tm * 6) * 6; x.save(); x.translate(S.p.x + dx / d * o, S.p.y - 14 + dy / d * o); x.rotate(Math.atan2(dy, dx)); x.fillStyle = '#fff'; x.strokeStyle = '#34B36B'; x.lineWidth = 4; x.lineJoin = 'round'; x.beginPath(); x.moveTo(17, 0); x.lineTo(-5, -14); x.lineTo(-5, -6); x.lineTo(-17, -6); x.lineTo(-17, 6); x.lineTo(-5, 6); x.lineTo(-5, 14); x.closePath(); x.stroke(); x.fill(); x.restore(); } }
       legends();
       const dusk = Math.max(0, (S.day - C.DAY + 60) / 60); if (dusk) { x.setTransform(1, 0, 0, 1, 0, 0); x.fillStyle = `rgba(30,25,90,${.42 * dusk})`; x.fillRect(0, 0, cv.width, cv.height); }
       stick();
@@ -122,7 +124,7 @@ window.Fazenda = ui => {
     /* ---- legendas ---- */
     const seen = ui.me().fl || (ui.me().fl = {}), leg = {};
     function spots() { const l = C.pads(S).map(b => ['p:' + b.id, b.x, b.y - 56, 185, b]); for (const m of S.makers) l.push(['m:' + m.id, m.x, m.y - 74, 175, m]); for (const b of S.beds) l.push(['b:' + b.k, b.x, b.y - b.r * b.s / 2 - 34, 150, b]);
-      if (S.cust.some(c => c.st === 'wait')) l.push(['balcao', 380, C.CY - 104, 150, { x: 380, y: C.CY - 40 }]); const d = S.drops.find(q => q.t > .5); if (d) l.push(['moeda', d.x, d.y - 40, 260, d]); if (S.gift && S.gift.fall <= 0) l.push(['gift', S.gift.x, S.gift.y - 40, 400, S.gift]);
+      if (S.cust.some(c => c.st === 'wait' && S.p.stack.some(k => c.need[k] > 0))) l.push(['balcao', 380, C.CY - 104, 150, { x: 380, y: C.CY - 40 }]); const d = S.drops.find(q => q.t > .5); if (d) l.push(['moeda', d.x, d.y - 40, 260, d]); if (S.gift && S.gift.fall <= 0) l.push(['gift', S.gift.x, S.gift.y - 40, 400, S.gift]);
       for (const b of S.beds) { const q = b.plants.find(q => q.gold); if (q) { l.push(['gold', q.x, q.y - 42, 300, q]); break; } } if (S.helpers[0]) l.push(['ajuda', S.helpers[0].x, S.helpers[0].y - 74, 170, S.helpers[0]]); return l; }
     let reveal = 0; // enquanto a novidade aparece grande, as legendas esperam
     function legTick(dt) { reveal -= dt; const on = [], l = spots().map(q => [...q, Math.hypot(S.p.x - q[4].x, S.p.y - q[4].y)]).sort((a, b) => a[5] - b[5]), live = {};
@@ -144,7 +146,7 @@ window.Fazenda = ui => {
       if (!used && S.orders < 2) { x.font = '40px "Apple Color Emoji",sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('👆', b.x + Math.sin(tm * 2.6) * 30, b.y + 22); } }
     function hud() { const b = C.pads(S)[0], r = Math.min(1, ((S.paid[b.id] || 0) + S.coins) / b.cost); if (shown.c !== S.coins) { shown.c = S.coins; $('.coins b').textContent = S.coins; } if (shown.g !== b.id) { shown.g = b.id; $('.goal img').src = face(PADI[b.id], true); } const w = Math.round(r * 100); if (shown.r !== w) { shown.r = w; $('.goal i').style.width = w + '%'; $('.goal').classList.toggle('full', w >= 100); } }
     function loop(now) { if (!alive) return; raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.034, (now - last) / 1000)); last = now; if (paused) return;
-      tm += dt; C.step(S, dt, inp); events(); if (!alive) return; idle = S.p.mv ? Math.max(0, idle - dt * 3) : idle + dt; if (S.orders < 4) idle = Math.max(idle, 2); if ((tipT -= dt) < 0) { tipT = .3; tip = C.guide(S); }
+      tm += dt; C.step(S, dt, inp); events(); if (!alive) return; idle = S.p.mv ? Math.max(0, idle - dt * 3) : idle + dt; if (S.orders < 4) idle = Math.max(idle, 2); if ((tipT -= dt) < 0) { tipT = .3; tip = feed() || C.guide(S); }
       if ((chainT -= dt) < 0) chain = 0; bounce = Math.max(0, bounce - dt * 6); for (const q in grow) if ((grow[q] -= dt) <= 0) delete grow[q];
       fly.forEach(f => { f.t += dt * 4.2; }); fly = fly.filter(f => f.t < 1); parts.forEach(p => { p.t -= dt; p.X += p.vx * dt; p.Y += p.vy * dt; p.vy += 330 * dt; }); parts = parts.filter(p => p.t > 0); texts.forEach(t => { t.a -= dt * .9; t.Y -= 30 * dt; }); texts = texts.filter(t => t.a > 0);
       camera(1 - Math.exp(-dt * 4.5)); legTick(dt); hud(); draw(); if ((saveT += dt) > 8) { saveT = 0; persist(); } }
@@ -159,7 +161,7 @@ window.Fazenda = ui => {
     board.addEventListener('pointerup', drop); board.addEventListener('pointercancel', drop);
     const go = () => { paused = false; last = performance.now(); const w = document.querySelector('.win'); if (w) w.remove(); };
     const stop = html => { paused = true; drop(); persist(); const w = document.createElement('div'); w.className = 'win'; w.innerHTML = html; document.body.append(w); return w; };
-    function pause() { if (paused) return; const w = stop(`<div class="row"><button class="round lvl" aria-label="Nível">${ui.paws(ui.me().fmode + 1, 4)}</button><button class="big" aria-label="Continuar">${I.next}</button></div>`); $('.big', w).onclick = go; $('.lvl', w).onclick = () => { w.remove(); choose(play); }; }
+    function pause() { if (paused) return; const w = stop(`<div class="row"><button class="who lvl" aria-label="Nível"><img src="${face(hero, true)}" width="54" alt="">${ui.paws(ui.me().fmode + 1, 4)}</button><button class="big" aria-label="Continuar">${I.next}</button></div>`); $('.big', w).onclick = go; $('.lvl', w).onclick = () => { w.remove(); choose(play); }; }
     // Fim do dia: uma parada natural, sem perder nada.
     function night() { const w = stop(`<div class="moon">🌙</div><div class="tally"><span><img src="${face(hero, true)}" alt="">💤</span><span>❤️ <b>${S.served}</b></span><span><img src="${face(ICON.moeda)}" alt=""> <b>${S.earned}</b></span></div><button class="big" aria-label="Novo dia">${I.sun}</button>`); w.classList.add('night'); $('.big', w).onclick = () => { S.served = S.earned = 0; go(); }; }
     const vis = () => { if (document.hidden) { persist(); pause(); } }; document.addEventListener('visibilitychange', vis); addEventListener('resize', fit);

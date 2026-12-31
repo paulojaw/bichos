@@ -7,10 +7,10 @@
   function pick(s) { const n = s.M.kinds; return { k: Math.min(Math.floor(s.r() * n), Math.floor(s.r() * (n + 1))) }; }
   function create(mode, H, r = Math.random, d = null) {
     const s = { mode, M: MODES[mode], H, r, t: 0, acc: 0, balls: [], score: 0, cd: 0, merges: 0, charge: 0, combo: 0, comboT: 0, best: 0, saves: MODES[mode].save, over: false, danger: 0, ev: [], id: 1, drops: 0 };
-    if (d) { Object.assign(s, { H: d.H, score: d.score, charge: d.charge, best: d.best, saves: mode ? d.saves : Infinity, cur: d.cur, next: d.next, drops: d.drops || 0 }); for (const [k, x, y, a] of d.balls) s.balls.push(ball(s, k, x, y, a)); }
+    if (d) { Object.assign(s, { H: d.H, score: d.score, charge: d.charge, best: d.best, saves: mode ? d.saves : Infinity, cur: d.cur, next: d.next, drops: d.drops || 0 }); for (const [k, x, y, a, sp] of d.balls) { const b = ball(s, k, x, y, a); if (k < 0) b.sp = sp || 'wild'; s.balls.push(b); } }
     else { s.cur = pick(s); s.next = pick(s); } return s;
   }
-  const pack = s => ({ H: s.H, score: s.score, charge: s.charge, best: s.best, saves: s.mode ? s.saves : 0, cur: s.cur, next: s.next, drops: s.drops, balls: s.balls.map(b => [b.k, Math.round(b.x * 10) / 10, Math.round(b.y * 10) / 10, Math.round(b.a * 100) / 100]) });
+  const pack = s => ({ H: s.H, score: s.score, charge: s.charge, best: s.best, saves: s.mode ? s.saves : 0, cur: s.cur, next: s.next, drops: s.drops, balls: s.balls.map(b => [b.k, Math.round(b.x * 10) / 10, Math.round(b.y * 10) / 10, Math.round(b.a * 100) / 100, ...(b.k < 0 ? [b.sp] : [])]) });
   function ball(s, k, x, y, a = 0) { const R = rad(s, k); return { id: s.id++, k, x, y, px: x, py: y, vx: 0, vy: 0, r: R, R, a, age: 9, up: 0, hit: 0 }; }
   const aim = (s, x) => { const q = rad(s, s.cur.k); return Math.max(q + 1, Math.min(W - q - 1, x)); };
   function drop(s, x) {

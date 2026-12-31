@@ -50,7 +50,7 @@ function chooseMode(cb, key = 'mode', list = ORDER.map(m => ({ m, ...MODES[m] })
   const box = document.createElement('div'); box.className = 'win';
   box.innerHTML = `<div class="modes">${list.map((o, i) => `<button data-m="${o.m}" class="${(me[key] ?? 2) === o.m ? 'cur' : ''}"><img src="${face(o.k, true)}" alt=""><b>${o.n}</b>${paws(i + 1, list.length)}</button>`).join('')}</div>`;
   document.body.append(box);
-  $$('button', box).forEach(b => b.onclick = () => { const m = +b.dataset.m; if (me[key] !== m) { me[key] = m; if (key === 'mode') me.cur = null; } save(); box.remove(); cb(); });
+  $$('button', box).forEach(b => b.onclick = () => { const m = +b.dataset.m; if (me[key] !== m) { me[key] = m; } save(); box.remove(); cb(); });
 }
 
 const THEME_ICON = { terra: 'e:🐆', frutas: 'e:🍓', insetos: 'e:🐞', xadrez: 'x:Nb', transportes: 'e:🚀', mar: 'e:🦈', numeros: 'n:42', comidas: 'e:🍕', bichos: 'raposa', bandeiras: 'f:BR' };
@@ -59,7 +59,7 @@ function chooseTheme(cb) {
   const box = document.createElement('div'); box.className = 'win';
   box.innerHTML = `<div class="themes"><button data-k="" class="all ${me.theme ? '' : 'cur'}"><span>${['terra', 'xadrez', 'transportes', 'bandeiras'].map(k => `<img src="${face(THEME_ICON[k])}" alt="">`).join('')}</span><b>Todos</b></button>${Themes.ORDER.map(k => `<button data-k="${k}" class="${me.theme === k ? 'cur' : ''}"><img src="${face(THEME_ICON[k])}" alt=""><b>${Themes.T[k].n}</b></button>`).join('')}</div>`;
   document.body.append(box);
-  $$('button', box).forEach(b => b.onclick = () => { const k = b.dataset.k || null; if ((me.theme || null) !== k) { me.theme = k; me.cur = null; } save(); box.remove(); cb(); });
+  $$('button', box).forEach(b => b.onclick = () => { const k = b.dataset.k || null; if ((me.theme || null) !== k) { me.theme = k; } save(); box.remove(); cb(); });
 }
 
 /* ---------- partículas: o laço só roda quando há algo na tela (bateria) ---------- */
@@ -120,7 +120,7 @@ function hub() {
     <div class="center games"><button class="gcard" data-g="m"><span class="gart">${['e:🐆', 'x:Nb', 'f:BR'].map(f => `<i><img src="${face(f)}" alt=""></i>`).join('')}</span><b>Pares</b></button>
     <button class="gcard dark" data-g="b"><span class="gart2">${['#FF4D5E', '#FFC92B', '#35CE6B', '#2F9BFF', '#9B5CFF', '#FF8A2B'].map(c => `<i style="background:${c}"></i>`).join('')}<u></u><s></s></span><b>Blocos</b></button>
     <button class="gcard farm" data-g="f"><span class="gart3">${[F.wheat, face('pinto', true), face('e:🥚'), face('vaca', true), face('e:🍞')].map(f => `<img src="${f}" alt="">`).join('')}</span><b>Fazenda</b></button>
-    <button class="gcard fruit" data-g="r"><span class="gart4">${['🍒', '🍊', '🍉'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}</span><b>Frutas</b></button>
+    <button class="gcard fruit" data-g="r"><span class="gart4">${['🍒', '🍊', '🍉'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}</span><b>Cai e Junta</b></button>
     <button class="gcard park" data-g="p"><span class="gart4">${['🚙', '🚕', '🚚'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}</span><b>Carros</b></button>
     <button class="gcard snack" data-g="l"><span class="gart4">${['🍟', '🥤', '🍔'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}</span><b>Lanchonete</b></button>
     <button class="gcard art" data-g="t"><span class="gart4">${[4, 1, 2].map(i => `<img src="${T.thumb(i)}" alt="">`).join('')}</span><b>Ateliê</b></button>
@@ -156,13 +156,16 @@ function parents() {
 /* ---------- partida ---------- */
 const COMBO = [0, 9000, 10000, 14000, 9500]; // o Difícil procura por mais tempo
 const HINT = [0, 12000, 25000, Infinity, 18000]; // o Difícil não recebe dica sozinho
+// Fases pela metade: uma por fase, nível e figuras; ficam as 5 últimas mexidas.
+const curKey = level => `${level}:${modeOf(me)}:${me.theme || ''}`;
+function curs() { const c = me.curs || (me.curs = {}); if (me.cur) { const o = me.cur; if (o.tiles && o.tiles.some(t => t.gone) && o.tiles.some(t => !t.gone)) c[`${o.level}:${o.mode || 2}:${me.theme || ''}`] = { help: o.help, tiles: o.tiles }; me.cur = null; } return c; }
 function play(level) {
   const w = world(level); setSky(w);
   screen(`<div class="bar"><button class="round back" aria-label="Voltar ao mapa">${I.back}</button><div class="prog"><i></i></div><button class="round bulb" aria-label="Dica">${I.bulb}</button></div>
     <div id="combo"><b></b><div><div class="stars">${I.star.repeat(4)}</div><div class="time" style="margin-top:5px"><i></i></div></div></div><div id="board" style="--side:${w.side}"></div>`, 'game');
-  const saved = me.cur && me.cur.level === level && (me.cur.mode || 2) === modeOf(me) && me.cur.tiles.some(t => !t.gone) && me.cur.tiles;
+  const key = curKey(level), old = curs()[key], saved = old && old.tiles;
   const tiles = saved ? saved.map(t => ({ ...t })) : Logic.newBoard(level, Themes.groups(level, me.theme), Math.random, modeOf(me));
-  G = { level, tiles, mode: modeOf(me), sides: modeOf(me) === 3, help: saved ? me.cur.help || 0 : 0, sel: null, combo: 0, comboEnd: 0, miss: 0, idle: Date.now(), busy: 0, over: false, total: tiles.length };
+  G = { level, tiles, mode: modeOf(me), sides: modeOf(me) === 3, help: saved ? old.help || 0 : 0, key, sel: null, combo: 0, comboEnd: 0, miss: 0, idle: Date.now(), busy: 0, over: false, total: tiles.length };
   const board = $('#board');
   tiles.forEach((t, i) => { if (t.gone) return; const el = t.el = document.createElement('div'); el.className = 'tile in0'; el.dataset.id = t.id;
     el.style.animationDelay = (t.z * 130 + i * 7) + 'ms'; el.innerHTML = '<div class="side"></div><div class="top"><div class="in"><img alt=""></div></div>'; board.append(el);
@@ -176,7 +179,7 @@ function play(level) {
     if (Date.now() - G.idle > (G.mode === 1 && G.miss >= 2 ? 5000 : HINT[G.mode])) hint(); }, 400);
   if (!Logic.findPair(tiles, G.sides)) reshuffle();
 }
-const store = () => { me.cur = { level: G.level, mode: G.mode, help: G.help, tiles: G.tiles.map(({ id, x, y, z, face, gone }) => ({ id, x, y, z, face, gone })) }; save(); };
+const store = () => { if (!G.tiles.some(t => t.gone)) return; const c = curs(); delete c[G.key]; c[G.key] = { help: G.help, tiles: G.tiles.map(({ id, x, y, z, face, gone }) => ({ id, x, y, z, face, gone })) }; Object.keys(c).slice(0, -5).forEach(k => delete c[k]); save(); };
 function paint() { for (const t of G.tiles) if (!t.gone) { const i = $('.in', t.el); i.style.background = bg(t.face); $('img', i).src = face(t.face); t.el.classList.toggle('cov', !Logic.isFree(t, G.tiles, G.sides)); } }
 function layout() {
   const b = $('#board'); if (!G || !b) return;
@@ -197,7 +200,8 @@ function combo(bump) {
     const bar = $('.time i', c); bar.getAnimations().forEach(a => a.cancel()); bar.animate([{ transform: 'scaleX(1)' }, { transform: 'scaleX(0)' }], { duration: COMBO[G.mode], fill: 'forwards' }); }
 }
 const unhint = () => $$('.tile.hint').forEach(e => e.classList.remove('hint'));
-function hint() { if (!G || G.over || $('.tile.hint')) return; G.help++; store(); const same = G.sel && G.tiles.find(t => t !== G.sel && !t.gone && t.face === G.sel.face && Logic.isFree(t, G.tiles, G.sides));
+function hint(asked) { if (!G || G.over || $('.tile.hint')) return; if (asked) { G.help++; store(); } // só a lâmpada apertada desconta estrela
+  const same = G.sel && G.tiles.find(t => t !== G.sel && !t.gone && t.face === G.sel.face && Logic.isFree(t, G.tiles, G.sides));
   if (G.sel && !same) { G.sel.el.classList.remove('sel'); G.sel = null; }
   const p = same ? [G.sel, same] : Logic.findPair(G.tiles, G.sides); if (p) p.forEach(t => t.el.classList.add('hint')); }
 function tap(t) {
@@ -243,12 +247,12 @@ function parade(k) { for (let i = 0; i < 5; i++) { const m = document.createElem
   m.animate(fr, { duration: 1900, delay: i * 170, fill: 'backwards' }).finished.then(() => m.remove(), () => m.remove()); } }
 function reshuffle() {
   if (G.sel) { G.sel.el.classList.remove('sel'); G.sel = null; } unhint(); const game = G, live = G.tiles.filter(t => !t.gone);
-  Logic.reshuffle(G.tiles, Math.random, G.sides); G.help++; store();
+  Logic.reshuffle(G.tiles, Math.random, G.sides); store();
   live.forEach((t, i) => t.el.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(90deg) scale(.8)' }, { transform: 'rotateY(0)' }], { duration: 520, delay: i * 25 }));
   setTimeout(() => { if (G === game) { paint(); layout(); } }, 260); G.idle = Date.now();
 }
 function win() {
-  G.over = true; const l = G.level, fresh = l === me.done; if (l === me.done) me.done = l + 1; const got = G.help === 0 ? 3 : G.help <= 2 ? 2 : 1; me.st = me.st || {}; me.st[l] = Math.max(me.st[l] || 0, got); me.cur = null; save(); confetti();
+  G.over = true; const l = G.level, fresh = l === me.done; if (l === me.done) me.done = l + 1; const got = G.help === 0 ? 3 : G.help <= 2 ? 2 : 1; me.st = me.st || {}; me.st[l] = Math.max(me.st[l] || 0, got); delete curs()[G.key]; save(); confetti();
   const box = document.createElement('div'); box.className = 'win';
   setTimeout(() => { if (!G || !G.over) return; document.body.append(box);
     const prize = () => { box.innerHTML = `<div class="prize">${badge(l)}</div>${starRow(got)}<div class="row"><button class="round" aria-label="Mapa">${I.home}</button><button class="big" aria-label="Próxima fase">${I.next}</button></div>`; burst(innerWidth / 2, innerHeight * .42, 70, 1.6); confetti();

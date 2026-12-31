@@ -19,7 +19,7 @@
   const has = (s, id) => s.built.includes(id);
 
   function create(save, mode, r = Math.random) {
-    const d = save || {}, s = { r, mode, M: MODES[mode] || MODES[0], t: 0, day: d.day || 0, coins: d.coins || 0, built: (d.built || []).slice(), paid: { ...d.paid }, orders: d.orders || 0, hearts: d.hearts || 0, parties: d.parties || 0, sinceGold: 0, turbo: 0, beds: [], makers: [], cust: [], drops: [], gift: null, helpers: [], ev: [], served: 0, earned: 0, last: d.last || null, next: 0 };
+    const d = save || {}, s = { r, mode, M: MODES[mode] || MODES[0], t: 0, day: 0, coins: d.coins || 0, built: (d.built || []).slice(), paid: { ...d.paid }, orders: d.orders || 0, hearts: d.hearts || 0, parties: d.parties || 0, sinceGold: 0, turbo: 0, beds: [], makers: [], cust: [], drops: [], gift: null, helpers: [], ev: [], served: 0, earned: 0, last: d.last || null, next: 0 };
     s.p = { x: 380, y: 640, stack: [], cd: 0, face: 1, me: true }; addBed(s, 'trigoA'); s.built.forEach(id => apply(s, id)); s.beds.forEach(b => b.plants.forEach(q => { q.g = 1; })); return s;
   }
   const pack = s => ({ day: s.day, coins: s.coins + s.drops.reduce((a, c) => a + c.n, 0), built: s.built, paid: s.paid, orders: s.orders, hearts: s.hearts, parties: s.parties, last: s.last });
@@ -29,8 +29,10 @@
   function pads(s) { const l = BUILDS.filter(b => !has(s, b.id)).slice(0, 2).map(b => ({ ...b, cost: Math.round(b.cost * s.M.cost) })); return l.length ? l : [{ id: 'festa', cost: 150 + Math.min(s.parties, 10) * 25, x: 380, y: 345 }]; }
   const kinds = s => [...new Set([...s.beds.map(b => b.k), ...s.makers.filter(m => m.id !== 'confeitaria' || (has(s, 'galinheiro') && has(s, 'estabulo'))).map(m => m.out)])];
 
-  function order(s) {
-    const ks = kinds(s), o = {}, M = s.M, max = M.max, n = 1 + Math.floor(s.r() * max);
+  // Sempre há um freguês que aceita só o que se colhe do chão: a venda nunca para por falta de ovo.
+  const plain = (s, o) => Object.keys(o).every(k => s.beds.some(b => b.k === k));
+  function order(s, easy) {
+    const ks = easy ? [...new Set(s.beds.map(b => b.k))] : kinds(s), o = {}, M = s.M, max = M.max, n = 1 + Math.floor(s.r() * max);
     // novidade recém-construída aparece mais; depois tudo se equilibra
     const pick = () => s.last && ks.includes(s.last) && s.r() < .4 ? s.last : ks[Math.floor(s.r() * ks.length)];
     const a = pick(); o[a] = a === 'bolo' ? Math.min(2, n) : n; for (const q of [M.two, M.three]) if (q && s.r() < q) { const b = pick(); if (!o[b]) o[b] = 1 + Math.floor(s.r() * (s.mode > 2 ? 3 : 2)); } return o;
@@ -84,7 +86,7 @@
     for (const b of s.beds) for (const q of b.plants) if (q.g < 1) { q.g += dt / ((b.k === 'maca' ? 7 : 5) * s.M.grow); if (q.g >= 1) { q.g = 1; s.sinceGold++; if (s.r() < .03 || s.sinceGold > 45) { q.gold = true; s.sinceGold = 0; } } }
     for (const m of s.makers) { if (m.outN < 6 && Object.keys(m.in).every(k => (m.buf[k] || 0) >= m.in[k])) { m.p += dt / m.t; if (m.p >= 1) { m.p = 0; for (const k in m.in) m.buf[k] -= m.in[k]; m.outN++; s.ev.push(['made', m]); } } }
     // clientes: no máximo 3, sem pressa e sem desistir
-    if ((s.next -= dt) < 0) { const free = SLOTS.findIndex((x, i) => !s.cust.some(c => c.i === i && c.st !== 'bye')), lim = s.orders < 2 ? 1 : s.orders < 5 ? 2 : 3; if (free >= 0 && s.cust.filter(c => c.st !== 'bye').length < lim) { const need = order(s); s.cust.push({ i: free, x: SLOTS[free], y: H + 90, st: 'in', need, full: { ...need }, pay: 0, who: Math.floor(s.r() * 1e6), t: 0 }); s.next = .4; } }
+    if ((s.next -= dt) < 0) { const free = SLOTS.findIndex((x, i) => !s.cust.some(c => c.i === i && c.st !== 'bye')), lim = s.orders < 2 ? 1 : s.orders < 5 ? 2 : 3; if (free >= 0 && s.cust.filter(c => c.st !== 'bye').length < lim) { const now = s.cust.filter(c => c.st !== 'bye'), need = order(s, now.length === lim - 1 && !now.some(c => plain(s, c.full))); s.cust.push({ i: free, x: SLOTS[free], y: H + 90, st: 'in', need, full: { ...need }, pay: 0, who: Math.floor(s.r() * 1e6), t: 0 }); s.next = .4; } }
     for (const c of s.cust) { c.t += dt; if (c.st === 'in') { c.y -= 290 * dt; if (c.y <= CY + 62) { c.y = CY + 62; c.st = 'wait'; } } else if (c.st === 'bye' && c.t > .35) c.y += 190 * dt; } s.cust = s.cust.filter(c => c.y < H + 140);
     for (const c of s.drops) { c.t += dt; if (c.t > .32) { const d = dist(c, p); if (d < 84) { c.x += (p.x - c.x) * Math.min(1, dt * 11); c.y += (p.y - 14 - c.y) * Math.min(1, dt * 11); if (d < 24) { c.got = true; s.coins += c.n; s.earned += c.n; s.ev.push(['coin', c]); } } } } s.drops = s.drops.filter(c => !c.got);
     if (s.gift) { if (s.gift.fall > 0) s.gift.fall -= dt * .8; else if (dist(s.gift, p) < 36) { const G = s.gift; s.gift = null; if (s.r() < .5) { s.turbo = 10; s.ev.push(['turbo', G]); } else { for (let i = 0; i < 10; i++) s.drops.push({ x: G.x + (s.r() - .5) * 60, y: G.y + (s.r() - .5) * 40, n: 1, t: 0 }); s.ev.push(['open', G]); } } }

@@ -92,10 +92,10 @@ window.Blocos = ui => {
       shake = Math.max(0, shake - dt * 32); flash = Math.max(0, flash - dt); draw(); if (S.over && !ended) finish(); }
     // Arrastar em qualquer lugar move a barra: o dedo não precisa ficar em cima dela.
     let id = null, px = 0;
-    board.addEventListener('pointerdown', e => { if (paused) { resume(); return; } id = e.pointerId; px = e.clientX; try { board.setPointerCapture(id); } catch (_) {} });
+    board.addEventListener('pointerdown', e => { if (paused) { resume(); return; } if (id !== null) return; id = e.pointerId; px = e.clientX; try { board.setPointerCapture(id); } catch (_) {} });
     board.addEventListener('pointermove', e => { if (paused) return; if (e.pointerType === 'mouse') { S.pad.x = (e.clientX - board.getBoundingClientRect().left - ox) / k; return; } if (e.pointerId !== id) return; S.pad.x += (e.clientX - px) / k * 1.35; px = e.clientX; });
     const up = e => { if (e.pointerId !== id) return; id = null; if (!paused && !S.over && S.balls.some(b => b.stuck !== null)) C.launch(S); };
-    board.addEventListener('pointerup', up); board.addEventListener('pointercancel', () => { id = null; });
+    board.addEventListener('pointerup', up); ['pointercancel', 'lostpointercapture'].forEach(n => board.addEventListener(n, e => { if (e.pointerId === id) id = null; }));
     const veil = () => { let v = $('.veil'); if (!v) { v = document.createElement('div'); v.className = 'veil'; v.innerHTML = I.next; board.append(v); } };
     const pause = () => { if (S.over || paused) return; paused = true; id = null; veil(); }, resume = () => { paused = false; last = performance.now(); const v = $('.veil'); if (v) v.remove(); };
     const vis = () => { if (document.hidden) pause(); }; document.addEventListener('visibilitychange', vis); addEventListener('resize', fit);

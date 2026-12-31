@@ -1,7 +1,7 @@
 // Gerado por tools/escolhe-patio.js: menor número de lances + tabuleiro 6x6.
-(g => { const L = [["2.........BBBAA.C.....C....EE.....DD.",
-"2.........CCCAA..E.....E..BB.DD......",
-"2.C.....C.....AAB.DEEEB.D............",
+(g => { const L = [["0.......BB...AA.............C.....CDD",
+"1.........B..AA.B.........CC.........",
+"2....B.....B.AA..B................CC.",
 "2........EEE...AAD.CC..D.....BB......",
 "2.........B.EAA.B.E...DD..CC...FF....",
 "2............AAEF..CBEF..CB.DD.C.....",
