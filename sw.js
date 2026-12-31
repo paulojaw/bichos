@@ -1,4 +1,4 @@
-// v24 (mude junto com files.js, para o iPhone notar a atualização)
+// v25 (mude junto com files.js, para o iPhone notar a atualização)
 importScripts('files.js');
 self.addEventListener('install', e => e.waitUntil(
   caches.open(APP_CACHE).then(c => c.addAll(APP_FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

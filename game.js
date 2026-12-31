@@ -181,12 +181,19 @@ function album(back) {
 }
 function parents() {
   screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button></div><div class="scroll"><div class="sheet"><h2>Área dos adultos</h2><div class="status" id="ready">Verificando…</div>
-  <b>Antes do voo</b><ol><li>No Safari: Compartilhar, depois Adicionar à Tela de Início.</li><li>Abra pelo ícone, com internet, e espere “Pronto para o avião”.</li><li>Ligue o modo avião e desligue o Wi-Fi. Feche o app, abra de novo e jogue uma fase.</li></ol>
+  <b>Antes do voo</b><ol><li>No Safari: Compartilhar, depois Adicionar à Tela de Início.</li><li>Abra pelo ícone, com internet, e espere “Funciona sem internet ✓”.</li><li>Ligue o modo avião e desligue o Wi-Fi. Feche o app, abra de novo e jogue uma fase.</li></ol>
   <p>Nomes e progresso ficam só neste aparelho. Apagar o ícone ou os dados do Safari pode apagar tudo.</p><b>Jogadores</b><div id="ps"></div></div></div>`);
   on('.back', profiles); showReady();
-  db.profiles.forEach((p, i) => { const b = document.createElement('button'); b.className = 'del'; b.textContent = `Apagar ${p.name || 'jogador ' + (i + 1)} (Pares ${p.done + 1}, Blocos ${((p.bk || {}).done || 0) + 1}, Fazenda ${((p.fz || {}).built || []).length}, Carros ${((p.pt || {}).done || [0]).reduce((a, b) => a + b, 0)})`;
-    b.onclick = () => { if (confirm('Apagar este jogador e todas as figurinhas?')) { db.profiles.splice(i, 1); save(); parents(); } }; const o = document.createElement('button'); o.className = 'del open'; o.textContent = p.open ? `Fases de ${p.name || 'jogador ' + (i + 1)}: todas abertas (toque para travar)` : `Abrir todas as fases para ${p.name || 'jogador ' + (i + 1)}`;
-    o.onclick = () => { p.open = !p.open; save(); parents(); }; $('#ps').append(o); if (p.fz && ((p.fz.built || []).length || p.fz.coins)) { const f = document.createElement('button'); f.className = 'del open'; f.textContent = `Recomeçar a Fazenda de ${p.name || 'jogador ' + (i + 1)}`; f.onclick = () => { if (confirm('Apagar construções, moedas e figurinhas da Fazenda deste jogador? Os outros jogos não mudam.')) { delete p.fz; save(); parents(); } }; $('#ps').append(f); } $('#ps').append(b); });
+  db.profiles.forEach((p, i) => {
+    const nome = p.name || 'Jogador ' + (i + 1), c = document.createElement('div'); c.className = 'pcard';
+    c.innerHTML = `<div class="ptop"><img src="${face(p.av, true)}" alt=""><b></b></div><h3>Como as fases abrem?</h3><div class="popt" role="radiogroup" aria-label="Como as fases abrem"><button role="radio" data-o="0"><b>Uma de cada vez</b><small>A próxima abre quando a criança vence a anterior. É o normal.</small></button><button role="radio" data-o="1"><b>Todas abertas</b><small>A criança escolhe qualquer fase. Bom quando ela trava em uma ou já é craque.</small></button></div><p class="pnote">Vale para Pares, Blocos, Carros, Corta-frutas e Trem, e para os desenhos do Ateliê. Dá para mudar quando quiser, sem perder nada.</p>`;
+    $('.ptop b', c).textContent = nome;
+    const mark = () => $$('.popt button', c).forEach(b => { const y = !!+b.dataset.o === !!p.open; b.classList.toggle('on', y); b.setAttribute('aria-checked', y); }); mark();
+    $$('.popt button', c).forEach(b => b.onclick = () => { p.open = !!+b.dataset.o; save(); mark(); });
+    const del = (t, ask, fn) => { const b = document.createElement('button'); b.className = 'del'; b.textContent = t; b.onclick = () => { if (confirm(ask)) { fn(); save(); parents(); } }; c.append(b); };
+    if (p.fz && ((p.fz.built || []).length || p.fz.coins)) del('Recomeçar a Fazenda', `Apagar construções, moedas e figurinhas da Fazenda de ${nome}? Os outros jogos não mudam.`, () => { delete p.fz; });
+    del('Apagar jogador', `Apagar ${nome} e todo o progresso dos 9 jogos? Não dá para desfazer.`, () => { db.profiles.splice(i, 1); });
+    $('#ps').append(c); });
 }
 
 /* ---------- partida ---------- */
@@ -303,8 +310,12 @@ function win() {
 
 /* ---------- offline: só diz "pronto" depois de conferir cada arquivo no cache ---------- */
 let ready = 'wait';
-function showReady() { const el = $('#ready'); if (!el) return; const T = { wait: 'Baixando o jogo…', ok: 'Pronto para o avião ✓', bad: 'Ainda não está pronto: abra com internet' };
-  el.textContent = T[ready]; el.classList.toggle('ok', ready === 'ok'); el.classList.toggle('bad', ready === 'bad'); }
+const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1, ICON = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+// No iPhone, o ícone guarda o jogo separado do Safari: na aba, só diz que falta o ícone.
+function showReady() { const el = $('#ready'); if (!el) return; const tab = APPLE && !ICON, off = navigator.onLine === false;
+  const [t, d] = ready === 'wait' ? ['Baixando o jogo…', 'Espere um pouco, com internet'] : ready === 'bad' ? ['Ainda precisa de internet', 'Conecte e abra de novo para baixar o jogo'] : tab ? ['Falta um passo para usar sem internet', 'Compartilhar → Adicionar à Tela de Início, e abra pelo ícone'] : off ? ['✈️ Sem internet, e tudo funciona ✓', 'Pode jogar à vontade'] : ['✈️ Funciona sem internet ✓', 'Pode ligar o modo avião e jogar'];
+  el.innerHTML = `<b>${t}</b><small>${d}</small>`; el.classList.toggle('ok', ready === 'ok' && !tab); el.classList.toggle('bad', ready === 'bad' || ready === 'ok' && tab); }
+addEventListener('online', () => showReady()); addEventListener('offline', () => showReady());
 async function checkReady() { const c = await caches.open(APP_CACHE); return (await Promise.all(APP_FILES.map(f => c.match(f)))).every(Boolean); }
 (async () => {
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
