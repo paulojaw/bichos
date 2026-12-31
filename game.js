@@ -45,13 +45,38 @@ const modeOf = p => p.mode || 2;
 const MODES = [null, { n: 'Iniciante', k: 'pinto' }, { n: 'Médio', k: 'raposa' }, { n: 'Difícil', k: 'leao' }, { n: 'Fácil', k: 'coelho' }], ORDER = [1, 4, 2, 3]; // o Fácil chegou depois: guarda o número 4 para não mudar o nível de quem já jogava
 const paws = (n, of = 3) => `<span class="paws">${[1, 2, 3, 4].slice(0, of).map(i => `<svg viewBox="0 0 24 24" class="${i <= n ? 'on' : ''}"><ellipse cx="12" cy="16" rx="6" ry="5"/><circle cx="4.5" cy="10.5" r="2.6"/><circle cx="9.3" cy="6" r="2.8"/><circle cx="14.7" cy="6" r="2.8"/><circle cx="19.5" cy="10.5" r="2.6"/></svg>`).join('')}</span>`;
 const starRow = n => `<span class="stars mini">${[1, 2, 3].map(i => I.star.replace('<svg', `<svg class="${i <= n ? 'on' : ''}"`)).join('')}</span>`;
+// O que muda em cada nível, para o adulto escolher. Tirado das regras de cada jogo: mudou a regra, mude aqui.
+const ABOUT = {
+  mode: ['Poucas figuras, bem diferentes', 'Mais figuras para procurar', 'Muitas figuras, algumas parecidas', 'Figuras bem parecidas e peças presas dos lados'],
+  bmode: ['Bola lenta, barra grande, 7 vidas', 'Bola calma, 4 vidas', 'Bola rápida, 3 vidas e armadilhas', 'Bola muito rápida, chefões fortes'],
+  fmode: ['Pedidos pequenos, de uma coisa só', 'Pedidos maiores, às vezes de 2 coisas', 'Pedidos de até 3 coisas, obras mais caras', 'Pedidos grandes, receitas mais longas'],
+  rmode: ['Nunca perde: o bicho abre espaço', 'O bicho ajuda 2 vezes', 'O bicho ajuda 1 vez', 'Frutas maiores e nenhuma ajuda'],
+  pmode: ['Resolve em até 5 movimentos', 'De 5 a 9 movimentos', 'De 9 a 14 movimentos', 'De 14 a 32 movimentos'],
+  lmode: ['Lembra de 1 a 4 itens, em qualquer ordem', 'Lembra de 2 a 5 itens, em qualquer ordem', 'Lembra de 3 a 7 itens, na ordem certa', 'De 4 a 9 itens na ordem, às vezes 2 clientes'],
+  tmode: ['Pinta livremente, com qualquer cor', 'Cada parte mostra a sua cor', 'Escolhe a cor certa pelo número', 'Faz uma soma para descobrir a cor'],
+  cmode: ['Frutas lentas; só não corta o cacto', 'Mais frutas; só não corta o cacto', 'Cada fase tem uma fruta proibida', 'A fruta proibida muda durante a fase'],
+  nmode: ['Caminhos curtos, trilhos à vontade', 'Caminhos maiores, com túneis', 'Trilhos contados: precisa planejar', 'Mais bichos e quase sem trilho sobrando']
+};
 // Escolha de dificuldade, por jogador.
 function chooseMode(cb, key = 'mode', list = ORDER.map(m => ({ m, ...MODES[m] }))) {
   const box = document.createElement('div'); box.className = 'win';
-  box.innerHTML = `<div class="modes">${list.map((o, i) => `<button data-m="${o.m}" class="${(me[key] ?? 2) === o.m ? 'cur' : ''}"><img src="${face(o.k, true)}" alt=""><b>${o.n}</b>${paws(i + 1, list.length)}</button>`).join('')}</div>`;
+  box.innerHTML = `<div class="modes"><h1>Escolha o nível</h1>${list.map((o, i) => `<button data-m="${o.m}" class="${(me[key] ?? 2) === o.m ? 'cur' : ''}"><img src="${face(o.k, true)}" alt=""><span class="mt"><b>${o.n}</b>${ABOUT[key] ? `<small>${ABOUT[key][i]}</small>` : ''}</span>${paws(i + 1, list.length)}</button>`).join('')}</div>`;
   document.body.append(box);
   $$('button', box).forEach(b => b.onclick = () => { const m = +b.dataset.m; if (me[key] !== m) { me[key] = m; } save(); box.remove(); cb(); });
 }
+
+// Volta ao jogo: aparece só quando há partida guardada. Continuar é o caminho fácil; recomeçar pede confirmação.
+const many = (n, a, b) => `${n} ${n === 1 ? a : b}`;
+function resume({ pic, sub, pct, go, fresh }) {
+  $$('.win').forEach(e => e.remove());
+  const w = document.createElement('div'); w.className = 'win cont';
+  w.innerHTML = `<div class="ccard"><button class="round cx" aria-label="Voltar">${I.back}</button><div class="cpic">${pic}<img class="cav" src="${face(me.av, true)}" alt=""></div><h1>Seu jogo está guardado!</h1><p>${sub}</p>${pct === undefined ? '' : `<div class="cbar"><i style="width:${Math.max(4, Math.min(100, Math.round(pct * 100)))}%"></i></div>`}<button class="big cgo">${I.next}<b>Continuar</b></button>${fresh ? '<button class="czero"></button>' : ''}</div>`;
+  document.body.append(w); $('.cx', w).onclick = () => w.remove(); $('.cgo', w).onclick = () => { w.remove(); go(); };
+  const z = $('.czero', w); if (!z) return; const calm = () => { z.classList.remove('sure'); z.innerHTML = `${I.retry.replace(/#fff/gi, '#3A2A36')}<span>Começar do zero</span>`; }; calm();
+  z.onclick = () => { if (z.classList.contains('sure')) { w.remove(); fresh(); save(); go(); return; } z.classList.add('sure'); z.innerHTML = '<svg viewBox="0 0 24 24"><path d="M4 13l5.500 5.500L20 7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>Apagar e recomeçar?</span>'; setTimeout(() => { if (z.isConnected) calm(); }, 3500); };
+}
+// Marca no mapa as fases que ficaram pela metade.
+const halves = (fn, sel = '.lv', key = 'l') => $$(sel, app).forEach(b => { if (b.dataset[key] !== undefined && fn(+b.dataset[key])) { b.classList.add('half'); b.setAttribute('aria-label', b.getAttribute('aria-label') + ', em andamento'); } });
 
 const THEME_ICON = { terra: 'e:🐆', frutas: 'e:🍓', insetos: 'e:🐞', xadrez: 'x:Nb', transportes: 'e:🚀', mar: 'e:🦈', numeros: 'n:42', comidas: 'e:🍕', bichos: 'raposa', bandeiras: 'f:BR' };
 // Tema fixo por jogador, ou "Todos", que troca a cada fase.
@@ -90,33 +115,42 @@ function step(now) {
 
 /* ---------- telas ---------- */
 let G = null, leave = null; // partida atual; limpeza da tela aberta
-function screen(html, cls = '') { parts = []; if (leave) { const f = leave; leave = null; f(); } if (G) { clearInterval(G.tick); G = null; } $$('.fly,.party,.win').forEach(e => e.remove()); app.className = cls; app.innerHTML = html; }
+function screen(html, cls = '') { parts = []; if (leave) { const f = leave; leave = null; f(); } if (G) { clearInterval(G.tick); G = null; } $$('.fly,.party,.win').forEach(e => e.remove()); app.className = cls; app.innerHTML = html; names(); }
+// Nome embaixo dos botões que são só desenho.
+const NAMES = { who: 'Nível', theme: 'Figuras', trail: 'Rastro', loco: 'Meu trem', book: 'Álbum', gear: 'Adultos' };
+function names() { const bar = $('.bar', app); if (bar) for (const c in NAMES) { const b = $('.' + c, bar); if (b) { b.dataset.t = NAMES[c]; bar.classList.add('named'); } } }
 const on = (sel, fn) => $$(sel, app).forEach(el => el.addEventListener('click', () => fn(el)));
 
 function profiles() {
   me = null; setSky(WORLDS[0]);
-  screen(`<div class="bar"><span></span><button class="round gear" aria-label="Área dos adultos: segure">${I.gear}</button></div>
+  screen(`<div class="bar"><span></span><button class="round gear" aria-label="Área dos adultos">${I.gear}</button></div>
     <div class="center"><h1>Quem vai jogar?</h1><div class="profiles">${db.profiles.map((p, i) => `<button class="prof" data-i="${i}"><img src="${face(p.av, true)}" alt=""><span></span></button>`).join('')}
     ${db.profiles.length < 4 ? `<button class="prof add" aria-label="Novo jogador">${I.plus}</button>` : ''}</div><div class="badge" id="ready">Preparando…</div></div>`);
   $$('.prof[data-i]').forEach((b, i) => { $('span', b).textContent = db.profiles[i].name; });
   on('.prof[data-i]', b => { me = db.profiles[+b.dataset.i]; hub(); });
   on('.add', newProfile);
-  let t; const g = $('.gear'); // segurar 1,2 s, para as crianças não entrarem sem querer
-  g.addEventListener('pointerdown', () => { t = setTimeout(parents, 1200); });
-  ['pointerup', 'pointerleave', 'pointercancel'].forEach(e => g.addEventListener(e, () => clearTimeout(t)));
+  on('.gear', gate);
   showReady();
 }
-function newProfile() {
-  const used = db.profiles.map(p => p.av); let av = KINDS.find(k => !used.includes(k));
-  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button></div><div class="center scroll" style="justify-content:safe center"><h1>Escolha seu bicho</h1><div class="pick">${KINDS.map(k => `<button data-k="${k}" aria-label="${k}" style="background:${bg(k)}"><img src="${face(k)}" alt=""></button>`).join('')}</div><input maxlength="12" placeholder="Nome" autocomplete="off" aria-label="Nome"><button class="big">Pronto</button></div>`);
+// Uma conta separa a área dos adultos.
+function gate() {
+  const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4);
+  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button></div><div class="center"><h1>Só para adultos</h1><h1>${a} × ${b} = ?</h1><input inputmode="numeric" maxlength="3" autocomplete="off" aria-label="Resposta"><button class="big">Entrar</button></div>`);
+  const i = $('input'), ok = () => { if (+i.value === a * b) parents(); else { i.value = ''; i.animate([{ transform: 'translateX(-8px)' }, { transform: 'translateX(8px)' }, { transform: 'none' }], 220); i.focus(); } };
+  on('.back', profiles); on('.big', ok); i.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); }); i.focus();
+}
+// Novo jogador, ou trocar bicho e nome de quem está jogando (edit).
+function newProfile(edit) {
+  edit = edit === true; const used = db.profiles.map(p => p.av); let av = edit ? me.av : KINDS.find(k => !used.includes(k));
+  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button></div><div class="center scroll" style="justify-content:flex-start"><h1 class="pick-top">Escolha seu bicho</h1><div class="pick">${KINDS.map(k => `<button data-k="${k}" aria-label="${k}" style="background:${bg(k)}"><img src="${face(k)}" alt=""></button>`).join('')}</div><input maxlength="12" placeholder="Nome" autocomplete="off" aria-label="Nome"><button class="big pick-end">Pronto</button></div>`);
   const mark = () => $$('.pick button').forEach(b => b.classList.toggle('on', b.dataset.k === av)); mark();
-  on('.pick button', b => { av = b.dataset.k; mark(); }); on('.back', profiles);
-  on('.big', () => { me = { name: $('input').value.trim(), av, done: 0, extra: 0, cur: null }; db.profiles.push(me); save(); chooseMode(() => { me.bmode = ORDER.indexOf(me.mode); save(); hub(); }); });
+  on('.pick button', b => { av = b.dataset.k; mark(); }); on('.back', edit ? hub : profiles); if (edit) $('input').value = me.name || '';
+  on('.big', () => { if (edit) { me.av = av; me.name = $('input').value.trim(); save(); hub(); return; } me = { name: $('input').value.trim(), av, done: 0, extra: 0, cur: null }; db.profiles.push(me); save(); chooseMode(() => { me.bmode = ORDER.indexOf(me.mode); save(); hub(); }); });
 }
 // Escolha do jogo.
 function hub() {
   setSky(WORLDS[0]);
-  screen(`<div class="bar"><button class="round back" aria-label="Trocar jogador">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><button class="round book" aria-label="Álbum">${I.book}</button></div>
+  screen(`<div class="bar"><button class="round back" aria-label="Trocar jogador">${I.back}</button><button class="mine" aria-label="Mudar bicho e nome"><img src="${face(me.av, true)}" width="54" alt=""><b></b><i>✏️</i></button><button class="round book" aria-label="Álbum">${I.book}</button></div>
     <div class="center games"><button class="gcard" data-g="m"><span class="gart">${['e:🐆', 'x:Nb', 'f:BR'].map(f => `<i><img src="${face(f)}" alt=""></i>`).join('')}</span><b>Pares</b></button>
     <button class="gcard dark" data-g="b"><span class="gart2">${['#FF4D5E', '#FFC92B', '#35CE6B', '#2F9BFF', '#9B5CFF', '#FF8A2B'].map(c => `<i style="background:${c}"></i>`).join('')}<u></u><s></s></span><b>Blocos</b></button>
     <button class="gcard farm" data-g="f"><span class="gart3">${[F.wheat, face('pinto', true), face('e:🥚'), face('vaca', true), face('e:🍞')].map(f => `<img src="${f}" alt="">`).join('')}</span><b>Fazenda</b></button>
@@ -126,7 +160,8 @@ function hub() {
     <button class="gcard art" data-g="t"><span class="gart4">${[4, 1, 2].map(i => `<img src="${T.thumb(i)}" alt="">`).join('')}</span><b>Ateliê</b></button>
     <button class="gcard slash" data-g="x"><span class="gart4">${['🍓', '🍍', '🍏'].map(f => `<img src="${face('e:' + f)}" alt="">`).join('')}<u></u></span><b>Corta-frutas</b></button>
     <button class="gcard track" data-g="n"><span class="gart4">${['🚃', '🚃', '🚂'].map(f => `<img src="${face('e:' + f)}" alt="" style="transform:scaleX(-1)">`).join('')}</span><b>Trem</b></button></div>`);
-  on('.back', profiles); on('.book', () => album(hub)); on('.gcard', b => ({ m: map, b: B.map, f: F.play, r: R.play, p: P.map, l: L.play, t: T.map, x: X.map, n: N.map })[b.dataset.g]());
+  $('.mine b').textContent = me.name || 'Meu nome'; on('.mine', () => newProfile(true));
+  on('.back', profiles); on('.book', () => album(hub)); on('.gcard', b => ({ m: map, b: B.map, f: F.open, r: R.open, p: P.map, l: L.open, t: T.map, x: X.map, n: N.map })[b.dataset.g]());
 }
 function map() {
   setSky(WORLDS[0]); const now = me.done;
@@ -134,12 +169,13 @@ function map() {
     for (let l = w * 6; l < w * 6 + 6; l++) h += `<button class="lv ${l < now ? '' : l === now ? 'now' : me.open ? '' : 'lock'}" data-l="${l}" aria-label="Fase ${l + 1}">${l < now ? `${badge(l)}${starRow((me.st || {})[l] || 1)}` : l + 1}</button>`; h += '</div>'; }
   screen(`<div class="bar"><button class="round back" aria-label="Jogos">${I.home}</button><button class="who" aria-label="Dificuldade"><img src="${face(me.av, true)}" width="54" alt="">${paws(ORDER.indexOf(modeOf(me)) + 1, 4)}</button><button class="round theme" aria-label="Figuras"><img src="${face(THEME_ICON[me.theme] || 'e:🎲')}" width="36" alt=""></button><button class="round book" aria-label="Álbum">${I.book}</button></div><div class="scroll">${h}</div>`);
   on('.back', hub); on('.book', () => album(map)); on('.who', () => chooseMode(map)); on('.theme', () => chooseTheme(map));
-  on('.lv', b => { const l = +b.dataset.l; if (l <= now || me.open) play(l); else b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 200); });
-  const n = $('.now'); if (n) n.scrollIntoView({ block: 'center' });
+  on('.lv', b => { const l = +b.dataset.l; if (l <= now || me.open) open(l); else b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 200); });
+  halves(l => half(l)); const n = $('.now'); if (n) n.scrollIntoView({ block: 'center' });
 }
 function album(back) {
-  const n = Math.max(TOTAL, me.done);
-  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><span style="width:56px"></span></div><div class="scroll"><div class="album">${Array.from({ length: n }, (_, i) => i < me.done ? `<div class="got" style="animation-delay:${Math.min(i, 20) * 40}ms">${badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: Math.max(B.TOTAL, B.data().done) }, (_, i) => i < B.data().done ? `<div class="got">${B.badge(i)}</div>` : '<div></div>').join('')}</div><div class="album second">${Array.from({ length: F.TOTAL }, (_, i) => i < (F.data().built || []).length ? `<div class="got">${F.badge(i)}</div>` : '<div></div>').join('')}</div>${[R, P, L, T, X, N].map(q => `<div class="album second">${Array.from({ length: q.TOTAL }, (_, i) => q.has(i) ? `<div class="got">${q.badge(i)}</div>` : '<div></div>').join('')}</div>`).join('')}</div>`);
+  const sec = (name, total, has, pic) => { const c = Array.from({ length: total }, (_, i) => has(i)), n = c.filter(Boolean).length; return `<h2 class="ah">${name} <span>${n} de ${total}</span></h2><div class="album">${c.map((y, i) => y ? `<div class="got">${pic(i)}</div>` : '<div></div>').join('')}</div>`; };
+  const bd = B.data().done, fd = (F.data().built || []).length;
+  screen(`<div class="bar"><button class="round back" aria-label="Voltar">${I.back}</button><img src="${face(me.av, true)}" width="62" alt=""><span style="width:56px"></span></div><div class="scroll"><p class="atip">Jogue e ganhe figuras para completar o álbum!</p>${sec('Pares', Math.max(TOTAL, me.done), i => i < me.done, badge)}${sec('Blocos', Math.max(B.TOTAL, bd), i => i < bd, B.badge)}${sec('Fazenda', F.TOTAL, i => i < fd, F.badge)}${[['Cai e Junta', R], ['Carros', P], ['Lanchonete', L], ['Ateliê', T], ['Corta-frutas', X], ['Trem', N]].map(([n, q]) => sec(n, q.TOTAL, i => q.has(i), i => q.badge(i))).join('')}</div>`);
   on('.back', back);
   on('.got', d => { const r = d.getBoundingClientRect(); burst(r.x + r.width / 2, r.y + r.height / 2, 16, .7); d.animate([{ transform: 'none' }, { transform: 'scale(1.25) rotate(12deg)' }, { transform: 'none' }], 400); });
 }
@@ -150,7 +186,7 @@ function parents() {
   on('.back', profiles); showReady();
   db.profiles.forEach((p, i) => { const b = document.createElement('button'); b.className = 'del'; b.textContent = `Apagar ${p.name || 'jogador ' + (i + 1)} (Pares ${p.done + 1}, Blocos ${((p.bk || {}).done || 0) + 1}, Fazenda ${((p.fz || {}).built || []).length}, Carros ${((p.pt || {}).done || [0]).reduce((a, b) => a + b, 0)})`;
     b.onclick = () => { if (confirm('Apagar este jogador e todas as figurinhas?')) { db.profiles.splice(i, 1); save(); parents(); } }; const o = document.createElement('button'); o.className = 'del open'; o.textContent = p.open ? `Fases de ${p.name || 'jogador ' + (i + 1)}: todas abertas (toque para travar)` : `Abrir todas as fases para ${p.name || 'jogador ' + (i + 1)}`;
-    o.onclick = () => { p.open = !p.open; save(); parents(); }; $('#ps').append(o, b); });
+    o.onclick = () => { p.open = !p.open; save(); parents(); }; $('#ps').append(o); if (p.fz && ((p.fz.built || []).length || p.fz.coins)) { const f = document.createElement('button'); f.className = 'del open'; f.textContent = `Recomeçar a Fazenda de ${p.name || 'jogador ' + (i + 1)}`; f.onclick = () => { if (confirm('Apagar construções, moedas e figurinhas da Fazenda deste jogador? Os outros jogos não mudam.')) { delete p.fz; save(); parents(); } }; $('#ps').append(f); } $('#ps').append(b); });
 }
 
 /* ---------- partida ---------- */
@@ -159,6 +195,11 @@ const HINT = [0, 12000, 25000, Infinity, 18000]; // o Difícil não recebe dica 
 // Fases pela metade: uma por fase, nível e figuras; ficam as 5 últimas mexidas.
 const curKey = level => `${level}:${modeOf(me)}:${me.theme || ''}`;
 function curs() { const c = me.curs || (me.curs = {}); if (me.cur) { const o = me.cur; if (o.tiles && o.tiles.some(t => t.gone) && o.tiles.some(t => !t.gone)) c[`${o.level}:${o.mode || 2}:${me.theme || ''}`] = { help: o.help, tiles: o.tiles }; me.cur = null; } return c; }
+const half = level => curs()[curKey(level)];
+function open(level) {
+  const q = half(level); if (!q) return play(level); const n = q.tiles.filter(t => !t.gone).length;
+  resume({ pic: badge(level), sub: `Fase ${level + 1} · ${n === 1 ? 'falta' : 'faltam'} ${many(n, 'peça', 'peças')}`, pct: 1 - n / q.tiles.length, go: () => play(level), fresh: () => { delete curs()[curKey(level)]; } });
+}
 function play(level) {
   const w = world(level); setSky(w);
   screen(`<div class="bar"><button class="round back" aria-label="Voltar ao mapa">${I.back}</button><div class="prog"><i></i></div><button class="round bulb" aria-label="Dica">${I.bulb}</button></div>
@@ -273,9 +314,9 @@ async function checkReady() { const c = await caches.open(APP_CACHE); return (aw
   showReady();
 })();
 
-const B = Blocos({ $, $$, app, on, I, screen, save, hub, album, chooseMode, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } });
-const F = Fazenda({ $, app, on, I, screen, save, hub, chooseMode, paws, confetti, KINDS, me: () => me, onLeave: f => { leave = f; } });
-const UI = { KINDS, $, app, on, I, screen, save, hub, album, chooseMode, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } }, R = Frutas(UI), P = Patio(UI), L = Lanchonete(UI), T = Atelie(UI), X = Corta(UI), N = Trem(UI);
+const B = Blocos({ $, $$, app, on, I, screen, save, hub, album, chooseMode, resume, many, halves, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } });
+const F = Fazenda({ $, app, on, I, screen, save, hub, chooseMode, resume, many, paws, confetti, KINDS, me: () => me, onLeave: f => { leave = f; } });
+const UI = { KINDS, $, app, on, I, screen, save, hub, album, chooseMode, resume, many, halves, starRow, paws, confetti, burst, wait, me: () => me, onLeave: f => { leave = f; } }, R = Frutas(UI), P = Patio(UI), L = Lanchonete(UI), T = Atelie(UI), X = Corta(UI), N = Trem(UI);
 
 let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { sizeFx(); layout(); }, 80); });
 document.addEventListener('gesturestart', e => e.preventDefault());

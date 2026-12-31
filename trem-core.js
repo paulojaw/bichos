@@ -18,6 +18,8 @@
     if (used(s) + cost(L, k, c) > s.limit) return 'few'; P.push(c); const o = pair(L, c); if (o >= 0) P.push(o); return 'add';
   }
   const cut = (s, k, c) => { const i = s.p[k].indexOf(c); if (i < 0) return; s.p[k].length = i + 1; const P = s.p[k], o = pair(s.L, c); if (o >= 0 && P[P.length - 2] !== o) P.push(o); };
+  // Refaz os trilhos guardados passo a passo: só entra o que ainda vale nas regras.
+  function restore(s, p) { if (!Array.isArray(p)) return; s.p.forEach((P, k) => (p[k] || []).slice(1).every(c => c === P[P.length - 1] || step(s, k, c) === 'add')); }
   const arrived = (s, k) => s.p[k][s.p[k].length - 1] === s.L.g[k].e, missing = (s, k) => s.L.g[k].c.filter(c => !s.p[k].includes(c));
   const won = s => s.p.every((_, k) => arrived(s, k) && !missing(s, k).length);
   // Dica: continua o caminho da criança. Só propõe tirar trilho quando dali não dá mais para chegar, e o mínimo possível.
@@ -46,6 +48,6 @@
   }
   // quem vai sempre ao bicho mais perto: serve para saber se a fase pede plano
   function greedy(L, limit) { const s = create(L, limit); for (let k = 0; k < L.g.length; k++) { let left = L.g[k].c.slice(); for (;;) { const goal = left.length ? left : [L.g[k].e], P = s.p[k], a = P[P.length - 1], from = new Map([[a, null]]), q = [a]; let hit = -1; while (q.length && hit < 0) { const u = q.shift(); for (const c of around(L, u)) { if (shut(L, k, c) || s.p.some(z => z.includes(c)) || c === L.g[k].e && left.length) continue; const o = pair(L, c), v = o >= 0 ? o : c; if (from.has(v)) continue; from.set(v, [u, c]); if (goal.includes(v)) { hit = v; break; } q.push(v); } } if (hit < 0) return false; const w = []; for (let v = hit; from.get(v); v = from.get(v)[0]) w.unshift(from.get(v)[1]); for (const c of w) if (step(s, k, c) !== 'add') return false; left = left.filter(c => !s.p[k].includes(c)); if (arrived(s, k)) break; } } return won(s); }
-  const api = { PHASES, LOCOS, locos, spare, near, around, pair, cost, create, used, step, cut, arrived, missing, won, hint, stars, solve, greedy };
+  const api = { PHASES, LOCOS, locos, spare, near, around, pair, cost, create, used, step, cut, restore, arrived, missing, won, hint, stars, solve, greedy };
   if (typeof module !== 'undefined') module.exports = api; else g.TremCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -22,10 +22,15 @@ window.Atelie = ui => {
     ui.screen(`<div class="bar"><button class="round back" aria-label="Jogos">${I.home}</button><button class="who" aria-label="Nível"><img src="${Art.face(ui.me().av, true)}" width="54" alt="">${ui.paws(mode + 1, 4)}</button><div class="badge">🖼️ ${n}/${TOTAL}</div></div><div class="scroll"><div class="wallg"><button class="frame mand" aria-label="Mandala"><canvas width="300" height="150"></canvas></button>${cards}${d.m.map((s, i) => `<button class="frame done" data-m="${i}" aria-label="Mandala ${i + 1}"><img src="${s}" alt=""></button>`).join('')}</div></div>`, 'atelie');
     $('#sky').style.backgroundImage = 'linear-gradient(#F6D9BE,#E8B98F)';
     const g = $('.mand canvas').getContext('2d'); g.fillStyle = '#1B1546'; g.fillRect(0, 0, 300, 150); g.translate(150, 75); g.lineWidth = 6; g.lineCap = 'round'; for (let a = 0; a < 12; a++) { g.save(); g.rotate(a * TAU / 12); RAIN.forEach((c, i) => { g.strokeStyle = c; g.beginPath(); g.arc(14 + i * 21, 0, 10 + i * 2, -1, 1); g.stroke(); }); g.restore(); }
-    on('.back', ui.hub); on('.who', () => choose(map)); on('.mand', mandala); on('.frame[data-m]', b => { const w = document.createElement('div'); w.className = 'win'; w.innerHTML = `<img class="bigm" src="${d.m[+b.dataset.m]}" alt=""><button class="round" aria-label="Fechar">${I.back}</button>`; w.onclick = () => w.remove(); document.body.append(w); }); on('.frame[data-i]', b => { if (!b.classList.contains('lock')) play(+b.dataset.i, true); else b.animate([{ transform: 'none' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'none' }], 250); });
-    const now = $('.frame.now'); if (now && n > 5) now.scrollIntoView({ block: 'center' });
+    on('.back', ui.hub); on('.who', () => choose(map)); on('.mand', mandala); on('.frame[data-m]', b => { const w = document.createElement('div'); w.className = 'win'; w.innerHTML = `<img class="bigm" src="${d.m[+b.dataset.m]}" alt=""><button class="round" aria-label="Fechar">${I.back}</button>`; w.onclick = () => w.remove(); document.body.append(w); }); on('.frame[data-i]', b => { if (!b.classList.contains('lock')) enter(+b.dataset.i); else b.animate([{ transform: 'none' }, { transform: 'rotate(-4deg)' }, { transform: 'rotate(4deg)' }, { transform: 'none' }], 250); });
+    ui.halves(half, '.frame', 'i'); const now = $('.frame.now'); if (now && n > 5) now.scrollIntoView({ block: 'center' });
   }
 
+  const half = i => { const q = data().w[C.PICS[i].id]; return q && ((q.c || []).some(Boolean) || q.t) && q; };
+  function enter(i) {
+    const q = half(i), p = C.PICS[i]; if (!q) return play(i, true); const n = (q.c || []).filter(Boolean).length;
+    ui.resume({ pic: `<span class="badge-s" style="background:#fff"><img src="${thumb(p, q.c)}" alt=""></span>`, sub: n ? `${ui.many(n, 'parte pintada', 'partes pintadas')} de ${p.a.length}` : 'Você já começou o contorno', pct: n / p.a.length, go: () => play(i, true), fresh: () => { delete data().w[p.id]; } });
+  }
   /* ---- desenho aberto ---- */
   const tiles = {};
   function style(g, c, f) { if (!f) return c; const k = c + f; let t = tiles[k]; if (!t) { const F = C.FIN[f], e = document.createElement('canvas'); e.width = e.height = F.s * 4; const q = e.getContext('2d'); q.scale(4, 4); q.fillStyle = c; q.fillRect(0, 0, F.s, F.s); F.t.forEach(([d, col]) => { q.fillStyle = col; q.fill(new Path2D(d)); }); t = tiles[k] = e; } const p = g.createPattern(t, 'repeat'); p.setTransform(new DOMMatrix().scale(.25)); return p; }

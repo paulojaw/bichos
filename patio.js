@@ -1,7 +1,7 @@
 // Estacionamento: desenho, toque e telas. As regras estão em patio-core.js e as fases em patio-levels.js.
 window.Patio = ui => {
   const C = PatioCore, LV = PatioLevels, { $, on, I } = ui, TOTAL = 40;
-  const PRIZE = '🚗 🚕 🚙 🚌 🚓 🚑 🚒 🚐 🛻 🚚 🚛 🚜 🏎️ 🏍️ 🛵 🚲 🛴 🛺 🚎 🚂 🚆 🚇 🚊 🚝 🚄 🚃 🚠 🚡 🚁 ✈️ 🛩️ 🚀 🛸 ⛵ 🚤 🛶 ⛴️ 🛥️ 🛳️ 🚢'.split(' ');
+  const PRIZE = '🚗 🚕 🚙 🚌 🚓 🚑 🚒 🚐 🚋 🚚 🚛 🚜 🏎️ 🏍️ 🛵 🚲 🛴 🛺 🚎 🚂 🚆 🚇 🚊 🚝 🚄 🚃 🚠 🚡 🚁 ✈️ 🛩️ 🚀 🛸 ⛵ 🚤 🛶 ⛴️ 🛥️ 🛳️ 🚢'.split(' ');
   const LIST = [{ m: 0, n: 'Iniciante', k: 'pinto' }, { m: 1, n: 'Fácil', k: 'coelho' }, { m: 2, n: 'Médio', k: 'raposa' }, { m: 3, n: 'Difícil', k: 'leao' }];
   const COL = ['#2F9BFF', '#FFC02B', '#35B96B', '#9B5CFF', '#FF8A2B', '#18B7B0', '#F06FA7', '#7A8CA8', '#A5673F', '#5E6BE8', '#8CC63F', '#D9A514', '#C95BD0'];
   const data = () => { const m = ui.me(); return m.pt || (m.pt = { done: [0, 0, 0, 0], st: [{}, {}, {}, {}], cur: {} }); };
@@ -15,10 +15,15 @@ window.Patio = ui => {
     for (let w = 0; w * 8 < TOTAL; w++) { h += '<div class="world lot">'; for (let l = w * 8; l < w * 8 + 8; l++) h += `<button class="lv ${l < now ? '' : l === now ? 'now' : open ? '' : 'lock'}" data-l="${l}" aria-label="Fase ${l + 1}">${l < now ? badge(l) + ui.starRow(d.st[m][l] || 1) : l + 1}</button>`; h += '</div>'; }
     ui.screen(`<div class="bar"><button class="round back" aria-label="Jogos">${I.home}</button><button class="who" aria-label="Dificuldade"><img src="${Art.face(ui.me().av, true)}" width="54" alt="">${ui.paws(m + 1, 4)}</button><button class="round book" aria-label="Álbum">${I.book}</button></div><div class="scroll">${h}</div>`);
     on('.back', ui.hub); on('.book', () => ui.album(map)); on('.who', () => choose(map));
-    on('.lv', b => { const l = +b.dataset.l; if (l <= now || open) play(l); else b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 200); });
-    const n = $('.now'); if (n) n.scrollIntoView({ block: 'center' });
+    on('.lv', b => { const l = +b.dataset.l; if (l <= now || open) enter(l); else b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 200); });
+    ui.halves(half); const n = $('.now'); if (n) n.scrollIntoView({ block: 'center' });
   }
 
+  const half = l => { const q = data().cur[mode()]; return q && (q.p ? q.l === l && q : q['f' + l]); };
+  function enter(l) {
+    const q = half(l); if (!q) return play(l);
+    ui.resume({ pic: badge(l), sub: `Fase ${l + 1} · ${ui.many(q.n, 'movimento feito', 'movimentos feitos')}`, go: () => play(l), fresh: () => { const c = data().cur, m = mode(); if (c[m].p) c[m] = {}; else delete c[m]['f' + l]; } });
+  }
   // Visto de cima, sempre desenhado deitado, com a frente para a direita; na vertical, gira.
   function art(v, i) {
     const w = v.n * 100, me = i === 0, c = me ? '#EE3B4B' : COL[(i - 1) % COL.length], wheel = [[18, 5], [w - 40, 5], [18, 87], [w - 40, 87]].map(([a, b]) => `<rect x="${a}" y="${b}" width="24" height="9" rx="4" fill="#2A2F3A"/>`).join(''), light = `<rect x="${w - 11}" y="19" width="6" height="14" rx="3" fill="#FFF3B0"/><rect x="${w - 11}" y="67" width="6" height="14" rx="3" fill="#FFF3B0"/><rect x="6" y="20" width="5" height="12" rx="2" fill="#FF8080"/><rect x="6" y="68" width="5" height="12" rx="2" fill="#FF8080"/>`;

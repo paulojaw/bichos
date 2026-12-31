@@ -170,5 +170,9 @@ window.Fazenda = ui => {
     fit(); hud(); last = performance.now(); raf = requestAnimationFrame(loop);
     if (location.hostname === 'localhost') window.__f = { S, C, leg, seen, set inp(v) { inp = v; } };
   }
-  return { play, badge, wheat: OWN['x:trigo'], data, TOTAL };
+  function open() {
+    const d = data(), n = (d.built || []).length; if (!n && !d.coins) return play();
+    ui.resume({ pic: n ? badge(n - 1) : `<span class="badge-s" style="background:#DFF3C8"><img src="${OWN['x:trigo']}" alt=""></span>`, sub: `${n} de ${ui.many(TOTAL, 'construção', 'construções')} · ${ui.many(d.coins || 0, 'moeda', 'moedas')}`, pct: n / TOTAL, go: play });
+  }
+  return { open, play, badge, wheat: OWN['x:trigo'], data, TOTAL };
 };

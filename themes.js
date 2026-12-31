@@ -1,6 +1,7 @@
 // Temas. Cada grupo reúne figuras parecidas: nos modos difíceis elas aparecem juntas na mesma fase.
 (function (g) {
-  const emo = s => s.split('|').map(q => q.trim().split(/\s+/).map(x => 'e:' + x));
+  const NEW = '🪰🪲🪳🪱🫐🫒🫑🛻🦭', okE = x => typeof hasEmoji !== 'function' || !NEW.includes(x) || hasEmoji(x); // figuras de 2020: só onde o aparelho as tem
+  const emo = s => s.split('|').map(q => q.trim().split(/\s+/).filter(okE).map(x => 'e:' + x)).filter(q => q.length);
   const flags = s => s.split('|').map(q => q.trim().split(/\s+/).map(x => 'f:' + x));
   const T = {
     terra: { n: 'Terra', g: emo('🦁 🐯 🐆 🐅|🐺 🦊 🐕 🐩|🐘 🦏 🦛|🦒 🦓|🐎 🦌 🐂 🐃 🐄|🐪 🐫 🦙|🐒 🦍 🦧|🐑 🐐 🐏|🐖 🐗|🐇 🐿️ 🦔|🦥 🦨 🦡 🦝|🐍 🦎|🐻 🐼 🐨|🦘|🐀 🐁|🐈 🐓|🦃 🦚|🦉 🦅|🦆 🦢') },

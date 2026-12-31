@@ -21,19 +21,27 @@ window.Blocos = ui => {
       for (let l = w * 6; l < w * 6 + 6; l++) h += `<button class="lv ${l < now ? '' : l === now ? 'now' : open ? '' : 'lock'} ${C.isBoss(l) ? 'bossy' : ''}" data-l="${l}" aria-label="Fase ${l + 1}">${l < now ? badge(l) + ui.starRow(d.st[l] || 1) : C.isBoss(l) ? `<img class="bi" src="${Art.face('e:' + bossOf(l))}" alt="Chefão">` : l + 1}</button>`; h += '</div>'; }
     ui.screen(`<div class="bar"><button class="round back" aria-label="Jogos">${I.home}</button><button class="who" aria-label="Dificuldade"><img src="${Art.face(ui.me().av, true)}" width="54" alt="">${ui.paws(mode() + 1, 4)}</button><button class="round book" aria-label="Álbum">${I.book}</button></div><div class="scroll">${h}</div>`);
     on('.back', ui.hub); on('.book', () => ui.album(map)); on('.who', () => choose(map));
-    on('.lv', b => { const l = +b.dataset.l; if (l <= now || open) play(l); else b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 200); });
-    const n = $('.now'); if (n) n.scrollIntoView({ block: 'center' });
+    on('.lv', b => { const l = +b.dataset.l; if (l <= now || open) enter(l); else b.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], 200); });
+    ui.halves(half); const n = $('.now'); if (n) n.scrollIntoView({ block: 'center' });
     if (!d.asked) choose(map); // cada jogador escolhe o nível na primeira vez
   }
 
+  // Fases pela metade, por fase e nível; ficam as 5 últimas.
+  const key = l => l + ':' + mode(), half = l => (data().cur || {})[key(l)];
+  function enter(l) {
+    const q = half(l); if (!q) return play(l); const n = q.b.filter(v => v > 0).length, all = q.b.filter(v => v >= 0).length, boss = q.B !== undefined;
+    ui.resume({ pic: boss ? `<span class="badge-s" style="background:#241E55"><img src="${Art.face('e:' + bossOf(l))}" alt=""></span>` : badge(l), sub: `Fase ${l + 1} · ${boss ? '' : `${n === 1 ? 'falta' : 'faltam'} ${ui.many(n, 'bloco', 'blocos')} · `}${ui.many(q.n, 'vida', 'vidas')}`, pct: boss ? 1 - q.B / q.M : 1 - n / Math.max(1, all), go: () => play(l), fresh: () => { delete data().cur[key(l)]; } });
+  }
   function play(level) {
     $('#sky').style.backgroundImage = sky(level);
     ui.screen(`<div class="bar"><button class="round back" aria-label="Voltar ao mapa">${I.back}</button><div class="lives"></div><button class="round pause" aria-label="Pausa">${I.pause}</button></div><div id="board"><canvas id="cv"></canvas></div>`, 'blocos');
     const cv = $('#cv'), x = cv.getContext('2d'), board = $('#board'), acc = pal(level)[2], d = data();
-    let S, k = 1, ox = 0, dpr = 1, raf = 0, last = 0, paused = false, alive = true, shake = 0, parts = [], texts = [], sprites = {}, trail = [], ended = false, flash = 0;
-    const H = Math.round(Math.max(520, Math.min(700, C.W * board.clientHeight / Math.max(1, board.clientWidth))));
-    S = C.create(level, mode(), H, Math.random, mode() < 3 && (d.fail[level] || 0) >= 2);
-    function fit() { dpr = Math.min(2, devicePixelRatio || 1); const w = board.clientWidth, h = board.clientHeight; k = Math.min(w / C.W, h / H); ox = (w - C.W * k) / 2; cv.width = w * dpr; cv.height = h * dpr; sprites = {}; if (alive) draw(); }
+    let S, k = 1, ox = 0, dpr = 1, raf = 0, last = 0, paused = false, alive = true, shake = 0, parts = [], texts = [], sprites = {}, trail = [], ended = false, flash = 0, id = null, px = 0, abs = false;
+    // em pé, sobra uma faixa embaixo só para o dedo: ele guia a barra sem ficar em cima dela
+    const Z = board.clientHeight > board.clientWidth ? 66 : 0, T = Math.round(Math.max(520, Math.min(700 + Z, C.W * board.clientHeight / Math.max(1, board.clientWidth)))), H = T - Z;
+    S = C.create(level, mode(), H, Math.random, mode() < 3 && (d.fail[level] || 0) >= 2); const K = key(level); C.restore(S, (d.cur || {})[K]); let saveT = 0;
+    const persist = () => { const c = d.cur || (d.cur = {}); if (S.over) { if (!c[K]) return; delete c[K]; } else { if (!C.touched(S)) return; delete c[K]; c[K] = { ...C.pack(S), ...(S.boss ? { M: S.boss.max } : {}) }; Object.keys(c).slice(0, -5).forEach(q => delete c[q]); } ui.save(); };
+    function fit() { dpr = Math.min(2, devicePixelRatio || 1); const w = board.clientWidth, h = board.clientHeight; k = Math.min(w / C.W, h / T); ox = (w - C.W * k) / 2; cv.width = w * dpr; cv.height = h * dpr; sprites = {}; if (alive) draw(); }
     const sprite = (key, w, h, fn) => { if (sprites[key]) return sprites[key]; const c = document.createElement('canvas'), q = k * dpr; c.width = Math.ceil(w * q); c.height = Math.ceil(h * q); const g = c.getContext('2d'); g.scale(q, q); fn(g); return sprites[key] = c; };
     const emoji = (ch, s) => sprite(ch + s, s * 1.3, s * 1.3, g => { g.font = `${s}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(ch, s * .65, s * .7); });
     const put = (c, X, Y) => { const w = c.width / k / dpr, h = c.height / k / dpr; x.drawImage(c, X - w / 2, Y - h / 2, w, h); };
@@ -80,29 +88,30 @@ window.Blocos = ui => {
       const p = S.pad, w = C.padW(S); x.fillStyle = S.fx.small > 0 ? '#FF4D5E' : acc; rr(x, p.x - w / 2, p.y, w, p.h, 6.5); x.fill(); x.fillStyle = 'rgba(255,255,255,.55)'; rr(x, p.x - w / 2 + 5, p.y + 2.5, w - 10, 3.5, 1.7); x.fill();
       if (S.fx.magnet > 0) { x.strokeStyle = '#FF6FC0'; x.lineWidth = 2.5; rr(x, p.x - w / 2 - 3, p.y - 3, w + 6, p.h + 6, 9); x.stroke(); }
       if (S.fx.laser > 0) { x.fillStyle = '#9BF6FF'; for (const s of [-1, 1]) x.fillRect(p.x + s * (w / 2 - 6) - 3, p.y - 7, 6, 9); }
-      if (S.waiting && !S.over) put(emoji('👆', 34), p.x + Math.sin(performance.now() / 420) * 46, p.y - 62);
+      if (Z) { const on = id !== null && abs, Y = H + Z / 2, X = Math.max(26, Math.min(C.W - 26, p.x)), g = on ? 1 : .8; x.fillStyle = 'rgba(255,255,255,.1)'; rr(x, 4, H + 8, C.W - 8, Z - 14, (Z - 14) / 2); x.fill(); x.globalAlpha = .35; x.strokeStyle = acc; x.lineWidth = 3; x.setLineDash([3, 5]); x.beginPath(); x.moveTo(p.x, p.y + p.h + 3); x.lineTo(X, Y - 25); x.stroke(); x.setLineDash([]); x.globalAlpha = g; x.fillStyle = acc; x.beginPath(); x.arc(X, Y + 1, 24, 0, 7); x.fill(); x.fillStyle = '#fff'; for (const s of [-1, 1]) { x.beginPath(); x.moveTo(X + s * 16, Y + 1); x.lineTo(X + s * 6, Y - 7); x.lineTo(X + s * 6, Y + 9); x.closePath(); x.fill(); } x.globalAlpha = 1; }
+      if (S.waiting && !S.over && id === null) put(emoji('👆', 34), p.x + Math.sin(performance.now() / 420) * 46, Z ? H + Z / 2 + 14 : p.y - 62);
       for (const s of parts) { x.globalAlpha = Math.min(1, s.t * 3); x.fillStyle = s.c; x.fillRect(s.X - s.r, s.Y - s.r, s.r * 2, s.r * 2); } x.globalAlpha = 1;
       if (flash > 0 && S.zapAt) { x.strokeStyle = '#E6F9FF'; x.lineWidth = 5 * flash / .3; x.beginPath(); let X = S.zapAt.X + 20; x.moveTo(X, 0); for (let i = 1; i < 7; i++) x.lineTo(S.zapAt.X + (Math.random() - .5) * 34, S.zapAt.Y * i / 7); x.lineTo(S.zapAt.X, S.zapAt.Y); x.stroke(); }
       x.textAlign = 'center'; for (const t of texts) { x.globalAlpha = Math.min(1, t.a * 2); x.font = `900 ${t.s}px ui-rounded,system-ui,"Apple Color Emoji",sans-serif`; x.lineWidth = 5; x.strokeStyle = 'rgba(0,0,0,.55)'; x.strokeText(t.t, t.X, t.Y); x.fillStyle = t.c; x.fillText(t.t, t.X, t.Y); } x.globalAlpha = 1;
     }
-    function loop(now) { if (!alive) return; raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.034, (now - last) / 1000)); last = now; if (paused) return;
+    function loop(now) { if (!alive) return; raf = requestAnimationFrame(loop); const dt = Math.max(0, Math.min(.034, (now - last) / 1000)); last = now; if (paused) return; if ((saveT += dt) > 5) { saveT = 0; persist(); }
       for (let i = 0; i < 2; i++) C.step(S, dt / 2); events();
       for (const b of S.balls) if (b.stuck === null) trail.push({ X: b.x, Y: b.y, a: 1 }); trail.forEach(t => { t.a -= dt * 5; }); trail = trail.filter(t => t.a > 0).slice(-70);
       parts.forEach(p => { p.t -= dt; p.X += p.vx * dt; p.Y += p.vy * dt; p.vy += 420 * dt; }); parts = parts.filter(p => p.t > 0); texts.forEach(t => { t.a -= dt; t.Y -= 32 * dt; }); texts = texts.filter(t => t.a > 0);
       shake = Math.max(0, shake - dt * 32); flash = Math.max(0, flash - dt); draw(); if (S.over && !ended) finish(); }
-    // Arrastar em qualquer lugar move a barra: o dedo não precisa ficar em cima dela.
-    let id = null, px = 0;
-    board.addEventListener('pointerdown', e => { if (paused) { resume(); return; } if (id !== null) return; id = e.pointerId; px = e.clientX; try { board.setPointerCapture(id); } catch (_) {} });
-    board.addEventListener('pointermove', e => { if (paused) return; if (e.pointerType === 'mouse') { S.pad.x = (e.clientX - board.getBoundingClientRect().left - ox) / k; return; } if (e.pointerId !== id) return; S.pad.x += (e.clientX - px) / k * 1.35; px = e.clientX; });
+    // Na faixa de baixo a barra segue o dedo, 1 para 1. No resto da tela, arrastar empurra a barra.
+    const go = e => { S.pad.x = (e.clientX - board.getBoundingClientRect().left - ox) / k; };
+    board.addEventListener('pointerdown', e => { if (paused) { resume(); return; } if (id !== null) return; id = e.pointerId; px = e.clientX; abs = Z > 0 && (e.clientY - board.getBoundingClientRect().top) / k > H - 8; if (abs) go(e); try { board.setPointerCapture(id); } catch (_) {} });
+    board.addEventListener('pointermove', e => { if (paused) return; if (e.pointerType === 'mouse') { go(e); return; } if (e.pointerId !== id) return; if (abs) { go(e); return; } S.pad.x += (e.clientX - px) / k * 1.35; px = e.clientX; });
     const up = e => { if (e.pointerId !== id) return; id = null; if (!paused && !S.over && S.balls.some(b => b.stuck !== null)) C.launch(S); };
     board.addEventListener('pointerup', up); ['pointercancel', 'lostpointercapture'].forEach(n => board.addEventListener(n, e => { if (e.pointerId === id) id = null; }));
     const veil = () => { let v = $('.veil'); if (!v) { v = document.createElement('div'); v.className = 'veil'; v.innerHTML = I.next; board.append(v); } };
-    const pause = () => { if (S.over || paused) return; paused = true; id = null; veil(); }, resume = () => { paused = false; last = performance.now(); const v = $('.veil'); if (v) v.remove(); };
-    const vis = () => { if (document.hidden) pause(); }; document.addEventListener('visibilitychange', vis); addEventListener('resize', fit);
+    const pause = () => { if (S.over || paused) return; paused = true; id = null; persist(); veil(); }, resume = () => { paused = false; last = performance.now(); const v = $('.veil'); if (v) v.remove(); };
+    const vis = () => { if (document.hidden) { persist(); pause(); } }; document.addEventListener('visibilitychange', vis); addEventListener('resize', fit);
     on('.pause', () => paused ? resume() : pause()); on('.back', map);
-    ui.onLeave(() => { alive = false; cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', vis); removeEventListener('resize', fit); });
+    ui.onLeave(() => { persist(); alive = false; cancelAnimationFrame(raf); document.removeEventListener('visibilitychange', vis); removeEventListener('resize', fit); });
     async function finish() { ended = true; const won = S.over === 'win', fresh = level === d.done; let got = 0;
-      if (won) { got = S.lost === 0 ? 3 : S.lost === 1 ? 2 : 1; d.st[level] = Math.max(d.st[level] || 0, got); delete d.fail[level]; if (fresh) d.done = level + 1; ui.confetti(); } else d.fail[level] = (d.fail[level] || 0) + 1;
+      if (won) { got = S.lost === 0 ? 3 : S.lost === 1 ? 2 : 1; d.st[level] = Math.max(d.st[level] || 0, got); delete d.fail[level]; if (fresh) d.done = level + 1; ui.confetti(); } else d.fail[level] = (d.fail[level] || 0) + 1; persist();
       ui.save(); await ui.wait(won ? 1100 : 700); if (!alive) return; alive = false; cancelAnimationFrame(raf);
       const box = document.createElement('div'); box.className = 'win'; document.body.append(box);
       box.innerHTML = (won ? `<div class="prize">${badge(level)}</div>${ui.starRow(got)}` : `<img class="sad" src="${Art.face(S.boss ? 'e:' + BOSS[S.boss.k] : 'e:💔')}" alt="">`) + `<div class="row"><button class="round" aria-label="Mapa">${I.home}</button><button class="big" aria-label="${won ? 'Próxima fase' : 'Tentar de novo'}">${won ? I.next : I.retry}</button></div>`;

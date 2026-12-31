@@ -81,5 +81,9 @@ window.Frutas = ui => {
     chain(); fit(); hud(); last = performance.now(); raf = requestAnimationFrame(loop);
     if (location.hostname === 'localhost') window.__r = { S, C, get armed() { return armed; }, get aimX() { return aimX; }, get cat() { return cat; } };
   }
-  return { play, badge, has, data, TOTAL };
+  function open() {
+    const m = ui.me().rmode, d = data(), q = d.cur[m]; if (!q || !q.balls.length) return play();
+    ui.resume({ pic: badge(Math.max(0, Math.min(FR.length - 1, q.best))), sub: `${q.score ? ui.many(q.score, 'ponto', 'pontos') + ' · ' : ''}maior fruta ${FR[Math.max(0, Math.min(FR.length - 1, q.best))]}`, go: play, fresh: () => { delete d.cur[m]; } });
+  }
+  return { open, play, badge, has, data, TOTAL };
 };

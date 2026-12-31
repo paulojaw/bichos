@@ -45,9 +45,9 @@
   function create(level, mode, H, r = Math.random, mercy = false) {
     const M = MODES[mode], idx = level < LEVELS.length ? level : isBoss(level) ? 5 + 6 * (Math.floor(level / 6) % 5) : 12 + (level * 7) % 17;
     let def = LEVELS[idx]; if (!isBoss(level) && def.boss !== undefined) def = LEVELS[idx - 1];
-    const extra = level >= LEVELS.length ? 1 : 0, low = M.soft && def.boss === undefined ? 70 : 0; // blocos mais perto: menos espera entre acertos
+    const extra = level >= LEVELS.length ? 1 : 0, tall = Math.min(1, H / 640), low = M.soft && def.boss === undefined ? Math.max(0, Math.min(70, H - 570)) : 0; // tela baixa: bola mais lenta e blocos no alto, para dar o mesmo tempo de reagir; // blocos mais perto: menos espera entre acertos
     const s = { level, mode, M, H, r, t: 0, bricks: [], drops: [], lasers: [], shots: [], balls: [], ev: [], fx: {}, lives: M.lives, lost: 0, combo: 0, sinceHit: 0, over: null,
-      speed: Math.min(M.speed * 1.45, M.speed * (1 + Math.min(level, 30) * .008)), pad: { x: W / 2, y: H - 46, w: M.pad, h: 13 } };
+      speed: tall * Math.min(M.speed * 1.45, M.speed * (1 + Math.min(level, 30) * .008)), pad: { x: W / 2, y: H - 46, w: M.pad, h: 13 } };
     def.rows.forEach((row, j) => [...row].forEach((c, i) => { if (c === '.') return; if (M.soft === 2 && c === '#') c = '2';
       const hp = Math.max(1, (c === '2' ? 2 + extra : c === '3' ? 3 + extra : 1) - (M.soft === 2 ? (c === '3' ? 1 + extra : 1) : M.soft === 1 && c === '3' ? 1 : 0));
       s.bricks.push({ x: X0 + i * BW, x0: X0 + i * BW, y: Y0 + low + j * BH, w: BW, h: BH, c, hp: c === '#' ? Infinity : hp, max: hp, on: true, m: (def.m[j] || 0) * (M.soft === 2 ? 0 : M.soft === 1 ? .6 : 1) }); }));
@@ -133,6 +133,13 @@
     if (!s.boss && !s.bricks.some(b => b.on && b.c !== '#')) { s.over = 'win'; return; }
     if (!s.over && !s.balls.length) { s.lives--; s.lost++; s.combo = 0; s.fx = {}; s.drops = []; s.lasers = []; s.shots = []; s.ev.push(['lost']); if (s.lives <= 0) s.over = 'lose'; else serve(s); }
   }
-  const api = { W, BW, BH, LEVELS, MODES, isBoss, create, launch, step, padW };
+  // Fase pela metade: guarda blocos, chefão e vidas. A bola volta parada na barra, para ninguém ser pego de surpresa.
+  const pack = s => ({ b: s.bricks.map(b => !b.on ? 0 : b.c === '#' ? -1 : b.hp), n: s.lives, l: s.lost, t: Math.round(s.t), h: s.shield ? 1 : 0, ...(s.boss ? { B: Math.round(s.boss.hp * 100) / 100 } : {}) });
+  const touched = s => !s.over && (s.lost > 0 || s.bricks.some(b => !b.on || b.hp < b.max) || !!s.boss && s.boss.hp < s.boss.max);
+  function restore(s, q) {
+    if (!q || !Array.isArray(q.b) || q.b.length !== s.bricks.length || !(q.n > 0) || s.boss && !(q.B > 0)) return false;
+    s.bricks.forEach((b, i) => { const v = q.b[i]; b.on = v !== 0; if (v > 0) b.hp = Math.min(b.max, v); }); s.lives = Math.min(7, q.n); s.lost = q.l || 0; s.t = q.t || 0; s.fx = {}; if (s.boss) s.boss.hp = Math.min(s.boss.max, q.B); serve(s); s.shield = !!q.h || !!s.M.guard; return true;
+  }
+  const api = { pack, touched, restore, W, BW, BH, LEVELS, MODES, isBoss, create, launch, step, padW };
   if (typeof module !== 'undefined') module.exports = api; else g.BlocosCore = api;
 })(typeof window !== 'undefined' ? window : globalThis);

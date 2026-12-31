@@ -101,5 +101,9 @@ window.Lanchonete = ui => {
     if (location.hostname === 'localhost') window.__l = { S, C, get ready() { return ready; }, set day(v) { day = v; } };
   }
   const COIN = svg('0 0 40 40', '<circle cx="20" cy="20" r="17" fill="#FFC21F" stroke="#C98500" stroke-width="3"/><circle cx="20" cy="20" r="11.5" fill="#FFE07A"/><path d="M20 12l2.4 5 5.4.7-4 3.8 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.8 5.4-.7z" fill="#E29A00"/>');
-  return { play, badge, has, data, TOTAL };
+  function open() {
+    const d = data(); if (!d.served) return play(); let i = 0; C.DISHES.forEach((q, j) => { if (d.served >= q.at) i = j; });
+    ui.resume({ pic: badge(i), sub: `${ui.many(d.served, 'cliente atendido', 'clientes atendidos')} · ${ui.many(d.coins, 'moeda', 'moedas')}`, go: play });
+  }
+  return { open, play, badge, has, data, TOTAL };
 };
